@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "tracegate": {
+      "command": "npx",
+      "args": ["tsx", "src/mcp.ts"],
+      "cwd": "D:/dev/TraceGate"
+    }
+  }
+}

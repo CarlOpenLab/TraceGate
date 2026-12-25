@@ -1,0 +1,20 @@
+{
+  "name": "按钮状态变更验收",
+  "prompt": "点击页面上的 Go 按钮",
+  "url": "data:text/html,%3Ch1%20id%3Dt%3EReady%3C%2Fh1%3E%3Cbutton%20onclick%3D%22document.getElementById('t').textContent%3D'Done'%22%3EGo%3C%2Fbutton%3E",
+  "assert": "页面显示 Done",
+  "changes": [
+    {
+      "scope": "首页按钮",
+      "description": "点击 Go 后页面标题由 Ready 变为 Done",
+      "before": "点击后保持 Ready",
+      "after": "点击后显示 Done",
+      "acceptance": "页面显示 Done",
+      "files": ["src/Button.tsx"]
+    }
+  ],
+  "metadata": {
+    "agentId": "dev-agent",
+    "iteration": "2026-12-25"
+  }
+}
