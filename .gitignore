@@ -1,5 +1,50 @@
+# dependencies
 node_modules/
+.pnpm-store/
+
+# build & typecheck outputs
+dist/
+build/
+out/
+*.tsbuildinfo
+coverage/
+
+# runtime artifacts: recordings, Midscene reports, browser profile, Playwright output
 data/
 midscene_run/
+playwright-report/
+test-results/
+blob-report/
+.playwright/
+*.trace.zip
+
+# env & secrets
 .env
+.env.*
+!.env.example
+
+# logs
 *.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# local scratch & temp
+tmp/
+temp/
+.cache/
+*.tmp
+*.bak
+*.swp
+
+# local agent / editor state
+.commandcode/
+.vscode/
+.idea/
+*.code-workspace
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
