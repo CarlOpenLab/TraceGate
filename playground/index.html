@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TraceGate · Agent UI 验收</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #1c2434;
+      --muted: #667085;
+      --border: #e4e7ec;
+      --primary: #3157d5;
+      --primary-soft: #eef2ff;
+      --ok: #12715b;
+      --ok-bg: #e7f6f1;
+      --bad: #b42318;
+      --bad-bg: #fdecea;
+      --warn: #a15c07;
+      --warn-bg: #fff4e5;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 18px 24px;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 11px;
+      display: grid; place-items: center;
+      background: var(--primary); color: #fff;
+      font-weight: 800; letter-spacing: -0.5px;
+    }
+    .brand h1 { margin: 0; font-size: 17px; line-height: 1.2; }
+    .brand p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+    .status-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px; border-radius: 999px;
+      background: #f1f3f7; color: #344054; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border);
+    }
+    .pill.ok { background: var(--ok-bg); color: var(--ok); border-color: #b9e5d8; }
+    .pill.bad { background: var(--bad-bg); color: var(--bad); border-color: #f6c7c2; }
+    .pill.warn { background: var(--warn-bg); color: var(--warn); border-color: #f3d7ac; }
+    main { max-width: 1040px; margin: 0 auto; padding: 22px 20px 48px; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab {
+      appearance: none; border: 1px solid transparent; background: transparent;
+      padding: 8px 14px; border-radius: 9px; font: inherit; font-weight: 600;
+      color: var(--muted); cursor: pointer;
+    }
+    .tab:hover { background: #e9edf7; color: var(--text); }
+    .tab.active { background: var(--card); color: var(--primary); border-color: var(--border); box-shadow: 0 1px 2px rgba(16, 24, 40, .05); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 22px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(16, 24, 40, .04);
+    }
+    .card h2 { margin: 0 0 4px; font-size: 16px; }
+    .card-head p { margin: 0 0 16px; color: var(--muted); }
+    .head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .head-row h2 { margin: 0; }
+    h3 { margin: 0 0 12px; font-size: 14px; }
+    .config-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; }
+    .subcard { border: 1px solid var(--border); border-radius: 11px; padding: 16px; background: #fbfcfe; transition: opacity .15s; }
+    .subcard.inactive { opacity: .55; }
+    fieldset { border: 0; margin: 0 0 16px; padding: 0; }
+    legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
+    .choice-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .choice {
+      display: flex; gap: 10px; align-items: flex-start;
+      border: 1px solid var(--border); border-radius: 11px; padding: 12px; cursor: pointer;
+      background: #fff;
+    }
+    .choice:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
+    .choice input { margin-top: 3px; accent-color: var(--primary); }
+    .choice strong { display: block; font-size: 13px; }
+    .choice span { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .field { margin-bottom: 13px; }
+    .field label { display: block; font-weight: 600; margin-bottom: 5px; font-size: 13px; }
+    input[type="text"], input[type="url"], input[type="password"], input[type="number"], select, textarea {
+      width: 100%; padding: 9px 10px; border: 1px solid #d0d5dd; border-radius: 8px;
+      font: inherit; color: var(--text); background: #fff;
+    }
+    textarea { resize: vertical; }
+    input:focus, select:focus, textarea:focus { outline: 2px solid #c7d4ff; outline-offset: 1px; border-color: var(--primary); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    .hint { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    .checkbox { display: inline-flex; align-items: center; gap: 7px; font-weight: 500; color: #344054; margin-top: 7px; cursor: pointer; }
+    .checkbox input { accent-color: var(--primary); }
+    .actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; margin-top: 14px; }
+    .btn {
+      appearance: none; border: 1px solid #d0d5dd; background: #fff; color: var(--text);
+      padding: 8px 14px; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer;
+    }
+    .btn:hover { background: #f5f7fb; }
+    .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn.primary:hover { background: #2748bb; }
+    .btn.ghost { border-color: transparent; color: var(--muted); }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .msg { margin-top: 12px; padding: 9px 12px; border-radius: 8px; font-weight: 600; }
+    .msg.ok { background: var(--ok-bg); color: var(--ok); }
+    .msg.err { background: var(--bad-bg); color: var(--bad); }
+    .kv { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px dashed var(--border); }
+    .kv:last-child { border-bottom: 0; }
+    .kv span:first-child { color: var(--muted); flex-shrink: 0; }
+    .kv span:last-child { text-align: right; word-break: break-all; }
+    code { background: #f1f3f7; padding: 2px 6px; border-radius: 5px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; }
+    .health-box { margin-bottom: 10px; }
+    .empty { color: var(--muted); padding: 18px 0; text-align: center; }
+    .error { color: var(--bad); background: var(--bad-bg); border-radius: 8px; padding: 9px 12px; margin: 10px 0; }
+    .result-card { margin-top: 18px; border: 1px solid var(--border); border-radius: 12px; padding: 16px; background: #fbfcfe; }
+    .result-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+    .result-head h3 { margin: 0; font-size: 15px; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .badge.ok { background: var(--ok-bg); color: var(--ok); }
+    .badge.bad { background: var(--bad-bg); color: var(--bad); }
+    .checks { list-style: none; padding: 0; margin: 12px 0 4px; }
+    .checks li { padding: 7px 0; border-bottom: 1px solid var(--border); }
+    .checks li:last-child { border-bottom: 0; }
+    .checks li span { font-weight: 800; font-size: 12px; margin-right: 6px; }
+    .checks li.pass span { color: var(--ok); }
+    .checks li.fail span { color: var(--bad); }
+    .links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+    .links a {
+      color: var(--primary); text-decoration: none; font-weight: 600;
+      border: 1px solid #c7d4ff; background: var(--primary-soft);
+      padding: 5px 10px; border-radius: 7px; font-size: 12px;
+    }
+    .links a:hover { text-decoration: underline; }
+    .record-item { border: 1px solid var(--border); border-radius: 11px; padding: 13px 15px; margin-bottom: 10px; background: #fbfcfe; }
+    .record-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .record-meta { color: var(--muted); font-size: 12px; margin: 4px 0; }
+    .record-prompt { font-size: 13px; color: #344054; white-space: pre-wrap; word-break: break-word; }
+    .timeline {
+      background: #101828; color: #e4e7ec; padding: 14px; border-radius: 10px;
+      overflow: auto; max-height: 360px; font-size: 12px; white-space: pre-wrap; word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+    @media (max-width: 780px) {
+      .config-grid, .row, .row-3, .choice-row { grid-template-columns: 1fr; }
+      .card { padding: 16px; }
+      main { padding: 16px 12px 36px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">TG</div>
+      <div>
+        <h1>TraceGate</h1>
+        <p>Agent 驱动的 UI 验收录制 · Midscene + ACP</p>
+      </div>
+    </div>
+    <div class="status-pills" id="statusPills">
+      <span class="pill">加载中…</span>
+    </div>
+  </header>
+
+  <main>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" type="button" data-tab="config">模型配置</button>
+      <button class="tab" type="button" data-tab="record">录制验收</button>
+      <button class="tab" type="button" data-tab="history">历史记录</button>
+    </nav>
+
+    <section class="panel active" id="panel-config">
+      <div class="card">
+        <div class="card-head">
+          <h2>推理配置</h2>
+          <p>默认使用 Midscene 原生的 OpenAI-compatible 方式，通过 Base URL + API Key + 模型名调用模型。也可切换为外部 ACP Agent 作为大脑。</p>
+        </div>
+        <form id="configForm" autocomplete="off">
+          <fieldset>
+            <legend>默认推理方式</legend>
+            <div class="choice-row">
+              <label class="choice">
+                <input type="radio" name="provider" value="openai-compatible">
+                <div>
+                  <strong>OpenAI-compatible（Midscene 默认）</strong>
+                  <span>配置 Base URL、API Key、模型名，直连任意兼容接口</span>
+                </div>
+              </label>
+              <label class="choice">
+                <input type="radio" name="provider" value="acp">
+                <div>
+                  <strong>ACP Agent</strong>
+                  <span>由 CodeBuddy / OpenCode / Claude Code / Codex 作为推理大脑</span>
+                </div>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="config-grid">
+            <section class="subcard" id="openaiSection">
+              <h3>模型接口（OpenAI-compatible）</h3>
+              <div class="field">
+                <label for="cfgBaseUrl">Base URL</label>
+                <input id="cfgBaseUrl" type="url" placeholder="https://api.openai.com/v1">
+                <div class="hint">对应 MIDSCENE_MODEL_BASE_URL，例如 https://api.openai.com/v1 或兼容网关地址。</div>
+              </div>
+              <div class="field">
+                <label for="cfgModelName">Model Name</label>
+                <input id="cfgModelName" type="text" placeholder="例如 gpt-4o / gpt-5 / doubao-seed-1-6-vision">
+                <div class="hint">对应 MIDSCENE_MODEL_NAME。</div>
+              </div>
+              <div class="field">
+                <label for="cfgApiKey">API Key</label>
+                <input id="cfgApiKey" type="password" autocomplete="new-password" placeholder="未设置">
+                <div class="hint" id="cfgApiKeyHint"></div>
+                <label class="checkbox"><input id="cfgClearApiKey" type="checkbox"> 清除已保存的 API Key</label>
+              </div>
+              <div class="row">
+                <div class="field">
+                  <label for="cfgModelFamily">Model Family（必填）</label>
+                  <input id="cfgModelFamily" type="text" list="familyList" placeholder="例如 gpt-5 / doubao-seed / qwen3-vl">
+                  <datalist id="familyList">
+                    <option value="gpt-5"></option>
+                    <option value="gpt-6"></option>
+                    <option value="doubao-vision"></option>
+                    <option value="doubao-seed"></option>
+                    <option value="qwen2.5-vl"></option>
+                    <option value="qwen3-vl"></option>
+                    <option value="qwen3"></option>
+                    <option value="qwen3.5"></option>
+                    <option value="qwen3.6"></option>
+                    <option value="qwen4"></option>
+                    <option value="gemini"></option>
+                    <option value="glm-v"></option>
+                    <option value="auto-glm"></option>
+                    <option value="auto-glm-multilingual"></option>
+                    <option value="deepseek"></option>
+                    <option value="tencent-hy"></option>
+                    <option value="kimi"></option>
+                    <option value="kimi3"></option>
+                    <option value="vlm-ui-tars"></option>
+                    <option value="vlm-ui-tars-doubao"></option>
+                    <option value="vlm-ui-tars-doubao-1.5"></option>
+                  </datalist>
+                  <div class="hint">对应 MIDSCENE_MODEL_FAMILY，用于解析定位坐标；界面中显示的均为 Midscene 支持的分支。</div>
+                </div>
+                <div class="field">
+                  <label for="cfgProtocol">Protocol</label>
+                  <select id="cfgProtocol">
+                    <option value="openai-chat">openai-chat</option>
+                    <option value="openai-responses">openai-responses</option>
+                  </select>
+                  <div class="hint">对应 MIDSCENE_MODEL_PROTOCOL。</div>
+                </div>
+              </div>
+            </section>
+
+            <section class="subcard" id="acpSection">
+              <h3>ACP Agent</h3>
+              <div class="field">
+                <label for="cfgAgent">Agent 预设</label>
+                <select id="cfgAgent"></select>
+                <div class="hint" id="agentHint"></div>
+              </div>
+              <div class="field">
+                <label for="cfgTimeout">单次 Prompt 超时（ms）</label>
+                <input id="cfgTimeout" type="number" min="1000" step="1000">
+                <div class="hint">对应 TRACEGATE_ACP_TIMEOUT_MS；单次 ACP Prompt 的最长等待时间。</div>
+              </div>
+              <div class="hint">仍可通过环境变量 TRACEGATE_ACP_COMMAND / TRACEGATE_ACP_ARGS 覆盖为自定义 ACP 命令。</div>
+            </section>
+          </div>
+
+          <div class="actions">
+            <button type="submit" class="btn primary" id="saveConfigBtn">保存配置</button>
+            <button type="button" class="btn" id="resetDefaultsBtn">填入默认值</button>
+            <button type="button" class="btn ghost" id="refreshConfigBtn">重新读取</button>
+          </div>
+          <div id="configMsg" class="msg" hidden></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="head-row">
+          <h2>当前生效状态</h2>
+          <button type="button" class="btn ghost" id="refreshHealthBtn">刷新状态</button>
+        </div>
+        <div id="healthBox" class="health-box"><div class="empty">加载中…</div></div>
+        <p class="hint">配置文件：<code id="configFile">-</code></p>
+        <p class="hint">优先级：单次请求参数 &gt; 本页面保存的配置（data/config.json）&gt; 环境变量（MIDSCENE_MODEL_* / TRACEGATE_*）&gt; 默认值。</p>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-record">
+      <div class="card">
+        <div class="card-head">
+          <h2>录制并验收</h2>
+          <p>描述要执行的需求，TraceGate 会驱动浏览器操作、录屏、生成逐帧回放报告和可复现 YAML 用例，并逐条执行验收断言。</p>
+        </div>
+        <form id="recordForm" autocomplete="off">
+          <div class="field">
+            <label for="recPrompt">需求 / Prompt</label>
+            <textarea id="recPrompt" rows="3" required placeholder="例如：点击页面上的 Go 按钮"></textarea>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="recUrl">起始 URL</label>
+              <input id="recUrl" type="url" placeholder="https://... 或 data:text/html,...">
+            </div>
+            <div class="field">
+              <label for="recName">用例名称（可选）</label>
+              <input id="recName" type="text" placeholder="例如：按钮状态变更验收">
+            </div>
+          </div>
+          <div class="field">
+            <label for="recAssert">验收断言（可选）</label>
+            <input id="recAssert" type="text" placeholder="例如：页面显示 Done">
+          </div>
+          <div class="row-3">
+            <div class="field">
+              <label for="recProvider">Provider 覆盖</label>
+              <select id="recProvider">
+                <option value="">跟随配置</option>
+                <option value="openai-compatible">openai-compatible</option>
+                <option value="acp">acp</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="recAgent">ACP Agent 覆盖（仅 ACP）</label>
+              <select id="recAgent">
+                <option value="">跟随配置</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="recTimeout">超时（ms）</label>
+              <input id="recTimeout" type="number" min="1000" step="1000" placeholder="180000">
+            </div>
+          </div>
+          <div class="field">
+            <label for="recChanges">变更清单 JSON（可选）</label>
+            <textarea id="recChanges" rows="4" placeholder='[{"scope":"首页按钮","description":"点击后标题变化","acceptance":"页面显示 Done"}]'></textarea>
+            <div class="hint">每条变更可带 acceptance 断言，录制时会逐条验收并写入 changes.md / acceptance.json。</div>
+          </div>
+          <label class="checkbox"><input id="recHeaded" type="checkbox"> 显示浏览器窗口（headed）</label>
+          <div class="actions">
+            <button type="submit" class="btn primary" id="recordBtn">开始录制</button>
+            <button type="button" class="btn" id="fillExampleBtn">填入示例</button>
+            <span class="hint" id="recordHint">录制串行执行，完成前请勿重复提交。</span>
+          </div>
+        </form>
+        <div id="recordResult"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-history">
+      <div class="card">
+        <div class="head-row">
+          <h2>历史录制</h2>
+          <button type="button" class="btn ghost" id="refreshRecordsBtn">刷新</button>
+        </div>
+        <div id="recordsList"><div class="empty">加载中…</div></div>
+      </div>
+      <div class="card">
+        <h2>变更验收时间线</h2>
+        <pre id="timelineBox" class="timeline">加载中…</pre>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const state = { configPayload: null, health: null };
+
+    const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    })[c]);
+
+    async function api(path, options = {}) {
+      const { headers, ...rest } = options;
+      const res = await fetch(path, {
+        ...rest,
+        headers: { 'Content-Type': 'application/json', ...(headers || {}) },
+      });
+      const text = await res.text();
+      let data;
+      try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+      if (!res.ok) {
+        const msg = data && typeof data === 'object' && data.error
+          ? data.error
+          : (typeof data === 'string' && data ? data : `HTTP ${res.status}`);
+        throw new Error(msg);
+      }
+      return data;
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab').forEach((tab) => tab.classList.toggle('active', tab.dataset.tab === name));
+      document.querySelectorAll('.panel').forEach((panel) => panel.classList.toggle('active', panel.id === `panel-${name}`));
+      if (name === 'history') loadRecords();
+    }
+    document.querySelectorAll('.tab').forEach((tab) => {
+      tab.addEventListener('click', () => switchTab(tab.dataset.tab));
+    });
+
+    function selectedProvider() {
+      return document.querySelector('input[name="provider"]:checked')?.value || 'openai-compatible';
+    }
+
+    function updateProviderHighlight() {
+      const provider = selectedProvider();
+      $('openaiSection').classList.toggle('inactive', provider !== 'openai-compatible');
+      $('acpSection').classList.toggle('inactive', provider !== 'acp');
+    }
+    document.querySelectorAll('input[name="provider"]').forEach((radio) => {
+      radio.addEventListener('change', updateProviderHighlight);
+    });
+
+    function renderAgentHint() {
+      const payload = state.configPayload;
+      const id = $('cfgAgent').value;
+      const agent = payload?.agents?.find((item) => item.id === id);
+      $('agentHint').textContent = agent
+        ? `${agent.description} 命令：${agent.command} ${agent.args.join(' ')}`
+        : '未找到对应预设。';
+    }
+    $('cfgAgent').addEventListener('change', renderAgentHint);
+
+    function showConfigMsg(text, isError) {
+      const box = $('configMsg');
+      box.hidden = false;
+      box.className = `msg ${isError ? 'err' : 'ok'}`;
+      box.textContent = text;
+    }
+    function clearConfigMsg() {
+      $('configMsg').hidden = true;
+      $('configMsg').textContent = '';
+    }
+
+    function renderHealth(health) {
+      const rows = [];
+      const kv = (label, value) => `<div class="kv"><span>${esc(label)}</span><span>${esc(value)}</span></div>`;
+      rows.push(kv('Provider', health.provider || '-'));
+      if (health.provider === 'acp') {
+        rows.push(kv('ACP Agent', health.agent ? `${health.agent.label} (${health.agent.id})` : '-'));
+        rows.push(kv('启动命令', health.acpCommand || '-'));
+        rows.push(kv('状态', '就绪（由 ACP Agent 提供推理）'));
+      } else {
+        rows.push(kv('Base URL', health.baseUrl || '-'));
+        rows.push(kv('Model Name', health.modelName || '-'));
+        rows.push(kv('Model Family', health.modelFamily || 'Midscene 默认适配器'));
+        rows.push(kv('Protocol', health.modelProtocol || '-'));
+        rows.push(kv('状态', health.modelConfigured ? '配置就绪' : `缺少：${(health.missing || []).join(', ')}`));
+      }
+      $('healthBox').innerHTML = rows.join('');
+    }
+
+    async function loadHealth() {
+      try {
+        const health = await api('/health');
+        state.health = health;
+        const pills = [
+          `<span class="pill ${health.ok ? 'ok' : 'bad'}">服务 ${health.ok ? '正常' : '异常'}</span>`,
+          `<span class="pill">Provider: ${esc(health.provider || '-')}</span>`,
+          `<span class="pill">Model: ${esc(health.modelName || '-')}</span>`,
+          `<span class="pill ${health.modelConfigured ? 'ok' : 'warn'}">${health.modelConfigured ? '配置就绪' : '待配置'}</span>`,
+        ];
+        $('statusPills').innerHTML = pills.join('');
+        renderHealth(health);
+      } catch (err) {
+        $('statusPills').innerHTML = '<span class="pill bad">健康检查失败</span>';
+        $('healthBox').innerHTML = `<div class="error">${esc(err.message)}</div>`;
+      }
+    }
+
+    async function loadConfig() {
+      try {
+        const payload = await api('/api/config');
+        state.configPayload = payload;
+        const cfg = payload.config;
+        document.querySelectorAll('input[name="provider"]').forEach((radio) => {
+          radio.checked = radio.value === cfg.provider;
+        });
+        $('cfgBaseUrl').value = cfg.openaiCompatible.baseUrl || '';
+        $('cfgModelName').value = cfg.openaiCompatible.modelName || '';
+        $('cfgModelFamily').value = cfg.openaiCompatible.modelFamily || '';
+        $('cfgProtocol').value = cfg.openaiCompatible.protocol || 'openai-chat';
+        $('cfgApiKey').value = '';
+        $('cfgApiKey').placeholder = cfg.openaiCompatible.hasApiKey
+          ? `${cfg.openaiCompatible.apiKeyMasked}（留空保持不变）`
+          : '未设置 API Key';
+        $('cfgApiKeyHint').textContent = cfg.openaiCompatible.hasApiKey
+          ? 'API Key 已保存（出于安全不回显）。输入新值可替换，勾选下方可清除。'
+          : '尚未设置 API Key。';
+        $('cfgClearApiKey').checked = false;
+
+        const agentSelect = $('cfgAgent');
+        agentSelect.innerHTML = (payload.agents || []).map((agent) =>
+          `<option value="${esc(agent.id)}">${esc(agent.label)} · ${esc(agent.command)} ${esc((agent.args || []).join(' '))}</option>`
+        ).join('');
+        if ((payload.agents || []).some((agent) => agent.id === cfg.acp.agent) || !payload.agents?.length) {
+          agentSelect.value = cfg.acp.agent;
+        } else {
+          agentSelect.value = payload.agents[0].id;
+        }
+        $('cfgTimeout').value = cfg.acp.timeoutMs || payload.defaults.acpTimeoutMs;
+        renderAgentHint();
+        $('configFile').textContent = payload.configFile || '-';
+
+        const recAgent = $('recAgent');
+        const previous = recAgent.value;
+        recAgent.innerHTML = '<option value="">跟随配置</option>' + (payload.agents || []).map((agent) =>
+          `<option value="${esc(agent.id)}">${esc(agent.label)}</option>`
+        ).join('');
+        if (previous) recAgent.value = previous;
+        updateProviderHighlight();
+      } catch (err) {
+        showConfigMsg(`读取配置失败：${err.message}`, true);
+      }
+    }
+
+    $('configForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      clearConfigMsg();
+      const timeoutMs = Number($('cfgTimeout').value);
+      if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+        showConfigMsg('单次 Prompt 超时必须是正整数', true);
+        return;
+      }
+      const body = {
+        provider: selectedProvider(),
+        openaiCompatible: {
+          baseUrl: $('cfgBaseUrl').value.trim(),
+          modelName: $('cfgModelName').value.trim(),
+          modelFamily: $('cfgModelFamily').value.trim(),
+          protocol: $('cfgProtocol').value,
+        },
+        acp: {
+          agent: $('cfgAgent').value,
+          timeoutMs: Math.round(timeoutMs),
+        },
+      };
+      const apiKey = $('cfgApiKey').value.trim();
+      if (apiKey) body.openaiCompatible.apiKey = apiKey;
+      if ($('cfgClearApiKey').checked) body.clearApiKey = true;
+
+      $('saveConfigBtn').disabled = true;
+      try {
+        await api('/api/config', { method: 'PUT', body: JSON.stringify(body) });
+        await loadConfig();
+        await loadHealth();
+        showConfigMsg('配置已保存并立即生效', false);
+      } catch (err) {
+        showConfigMsg(`保存失败：${err.message}`, true);
+      } finally {
+        $('saveConfigBtn').disabled = false;
+      }
+    });
+
+    $('resetDefaultsBtn').addEventListener('click', () => {
+      const defaults = state.configPayload?.defaults || {};
+      document.querySelectorAll('input[name="provider"]').forEach((radio) => {
+        radio.checked = radio.value === (defaults.provider || 'openai-compatible');
+      });
+      $('cfgBaseUrl').value = defaults.baseUrl || 'https://api.openai.com/v1';
+      $('cfgModelName').value = '';
+      $('cfgModelFamily').value = '';
+      $('cfgProtocol').value = defaults.protocol || 'openai-chat';
+      $('cfgAgent').value = defaults.acpAgent || 'codebuddy';
+      $('cfgTimeout').value = defaults.acpTimeoutMs || 180000;
+      $('cfgApiKey').value = '';
+      $('cfgClearApiKey').checked = false;
+      updateProviderHighlight();
+      renderAgentHint();
+      showConfigMsg('已填入默认值（点击“保存配置”后生效）', false);
+    });
+
+    $('refreshConfigBtn').addEventListener('click', async () => {
+      clearConfigMsg();
+      await loadConfig();
+      await loadHealth();
+    });
+    $('refreshHealthBtn').addEventListener('click', loadHealth);
+
+    function link(id, file, label) {
+      return `<a href="/files/${encodeURIComponent(id)}/${encodeURIComponent(file)}" target="_blank" rel="noopener">${esc(label)}</a>`;
+    }
+
+    function renderRecordResult(result, isError = false) {
+      const box = $('recordResult');
+      if (isError || !result || (!result.id && result.error)) {
+        box.innerHTML = `<div class="result-card"><div class="error">${esc(result?.error || '执行失败')}</div></div>`;
+        return;
+      }
+      const acc = result.acceptance || {};
+      const checks = (acc.checks || []).map((check) =>
+        `<li class="${check.passed ? 'pass' : 'fail'}"><span>${check.passed ? 'PASS' : 'FAIL'}</span>${esc(check.name)}${check.detail ? ` — ${esc(check.detail)}` : ''}</li>`
+      ).join('');
+      const links = [];
+      if (result.artifacts?.report) links.push(link(result.id, 'report.html', '回放报告'));
+      if (result.artifacts?.video) links.push(link(result.id, 'recording.webm', '录屏视频'));
+      if (result.artifacts?.finalScreenshot) links.push(link(result.id, 'final.png', '终态截图'));
+      if (result.artifacts?.caseYaml) links.push(link(result.id, 'case.yaml', 'YAML 用例'));
+      if (result.artifacts?.changeDoc) links.push(link(result.id, 'changes.md', '变更文档'));
+      if (result.artifacts?.acceptance) links.push(link(result.id, 'acceptance.json', '验收 JSON'));
+      box.innerHTML = `<div class="result-card">
+        <div class="result-head">
+          <h3>${acc.status === 'passed' ? '验收通过' : '验收未通过'}</h3>
+          <span class="badge ${acc.status === 'passed' ? 'ok' : 'bad'}">${esc(acc.status || result.status)} · ${esc(acc.score ?? 0)} 分</span>
+        </div>
+        <div class="kv"><span>记录 ID</span><span><code>${esc(result.id)}</code></span></div>
+        <div class="kv"><span>Provider</span><span>${esc(result.provider || '-')}${result.agent ? ` · ${esc(result.agent.id)}` : ''}</span></div>
+        <div class="kv"><span>耗时</span><span>${(Number(result.durationMs || 0) / 1000).toFixed(1)}s</span></div>
+        ${result.error ? `<div class="error">${esc(result.error)}</div>` : ''}
+        ${checks ? `<ul class="checks">${checks}</ul>` : ''}
+        <div class="links">${links.join('')}</div>
+      </div>`;
+    }
+
+    const EXAMPLE = {
+      name: '按钮状态变更验收',
+      prompt: '点击页面上的 Go 按钮',
+      url: "data:text/html,%3Ch1%20id%3Dt%3EReady%3C%2Fh1%3E%3Cbutton%20onclick%3D%22document.getElementById('t').textContent%3D'Done'%22%3EGo%3C%2Fbutton%3E",
+      assert: '页面显示 Done',
+      changes: [{
+        scope: '首页按钮',
+        description: '点击 Go 后页面标题由 Ready 变为 Done',
+        before: '点击后保持 Ready',
+        after: '点击后显示 Done',
+        acceptance: '页面显示 Done',
+        files: ['src/Button.tsx'],
+      }],
+    };
+
+    $('fillExampleBtn').addEventListener('click', () => {
+      $('recPrompt').value = EXAMPLE.prompt;
+      $('recUrl').value = EXAMPLE.url;
+      $('recAssert').value = EXAMPLE.assert;
+      $('recName').value = EXAMPLE.name;
+      $('recChanges').value = JSON.stringify(EXAMPLE.changes, null, 2);
+    });
+
+    $('recordForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const prompt = $('recPrompt').value.trim();
+      if (!prompt) return;
+      const body = { prompt };
+      if ($('recUrl').value.trim()) body.url = $('recUrl').value.trim();
+      if ($('recAssert').value.trim()) body.assert = $('recAssert').value.trim();
+      if ($('recName').value.trim()) body.name = $('recName').value.trim();
+
+      const provider = $('recProvider').value;
+      if (provider) body.provider = provider;
+      const agent = $('recAgent').value;
+      if (agent && (!provider || provider === 'acp')) body.agent = agent;
+
+      const timeoutRaw = $('recTimeout').value.trim();
+      if (timeoutRaw) {
+        const timeoutMs = Number(timeoutRaw);
+        if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+          renderRecordResult({ error: '超时时间必须是正整数' }, true);
+          return;
+        }
+        body.timeoutMs = Math.round(timeoutMs);
+      }
+      if ($('recHeaded').checked) body.headed = true;
+
+      const changesRaw = $('recChanges').value.trim();
+      if (changesRaw) {
+        try {
+          const parsed = JSON.parse(changesRaw);
+          if (!Array.isArray(parsed)) throw new Error('必须是数组');
+          body.changes = parsed;
+        } catch (err) {
+          renderRecordResult({ error: `变更清单 JSON 无效：${err.message}` }, true);
+          return;
+        }
+      }
+
+      $('recordBtn').disabled = true;
+      $('recordBtn').textContent = '录制中…';
+      $('recordResult').innerHTML = '<div class="empty">正在浏览器中执行并录制，完成后会显示验收结果…</div>';
+      try {
+        const result = await api('/api/record', { method: 'POST', body: JSON.stringify(body) });
+        renderRecordResult(result);
+        loadHealth();
+      } catch (err) {
+        renderRecordResult({ error: err.message }, true);
+      } finally {
+        $('recordBtn').disabled = false;
+        $('recordBtn').textContent = '开始录制';
+      }
+    });
+
+    async function loadRecords() {
+      try {
+        const records = await api('/api/records');
+        if (!records.length) {
+          $('recordsList').innerHTML = '<div class="empty">还没有录制记录。</div>';
+        } else {
+          $('recordsList').innerHTML = records.map((record) => {
+            const acc = record.acceptance || {};
+            const artifacts = record.artifacts || {};
+            const links = [];
+            if (artifacts.report) links.push(link(record.id, 'report.html', '回放报告'));
+            if (artifacts.video) links.push(link(record.id, 'recording.webm', '录屏'));
+            if (artifacts.finalScreenshot) links.push(link(record.id, 'final.png', '截图'));
+            if (artifacts.caseYaml) links.push(link(record.id, 'case.yaml', 'YAML'));
+            if (artifacts.changeDoc) links.push(link(record.id, 'changes.md', '变更文档'));
+            if (artifacts.acceptance) links.push(link(record.id, 'acceptance.json', '验收 JSON'));
+            const started = record.startedAt ? new Date(record.startedAt).toLocaleString() : '-';
+            return `<div class="record-item">
+              <div class="record-top">
+                <strong>${esc(record.request?.name || record.request?.prompt || record.id)}</strong>
+                <span class="badge ${record.status === 'passed' ? 'ok' : 'bad'}">${esc(record.status)} · ${esc(acc.score ?? 0)} 分</span>
+              </div>
+              <div class="record-meta">${esc(started)} · ${esc(record.provider || '-')}${record.agent ? ` · ${esc(record.agent.id)}` : ''} · ${(Number(record.durationMs || 0) / 1000).toFixed(1)}s</div>
+              <div class="record-prompt">${esc(record.request?.prompt || '')}</div>
+              <div class="links">${links.join('')}</div>
+            </div>`;
+          }).join('');
+        }
+        const timeline = await fetch('/api/timeline').then((res) => res.text()).catch(() => '');
+        $('timelineBox').textContent = timeline || '（暂无时间线记录）';
+      } catch (err) {
+        $('recordsList').innerHTML = `<div class="error">${esc(err.message)}</div>`;
+      }
+    }
+    $('refreshRecordsBtn').addEventListener('click', loadRecords);
+
+    (async () => {
+      await Promise.all([loadConfig(), loadHealth()]);
+    })();
+  </script>
+</body>
+</html>

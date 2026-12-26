@@ -1,17 +1,20 @@
 import path from 'node:path';
 
 /**
- * 全局常量：默认走本机 magpie 网关，无需 .env。
- * 只需按 magpie `GET http://127.0.0.1:3425/v1/models` 返回的实际视觉模型 id 调整 MODEL_NAME / MODEL_FAMILY。
+ * 全局常量：通过 ACP 直连 CodeBuddy，不经过 HTTP 反代。
+ * 下列 MODEL_* 仅为满足 Midscene 配置校验的占位值，实际请求由 createOpenAIClient 转交 ACP。
  */
-export const MAGPIE = {
-  BASE_URL: 'http://127.0.0.1:3425/v1',
-  API_KEY: 'magpie-midscene', // magpie 本机网关接受任意 key，用 magpie-<应用名> 标记调用来源
-  MODEL_NAME: 'workbuddy/qwen4-max',
-  MODEL_FAMILY: 'qwen4',
+export const ACP = {
+  COMMAND: 'codebuddy',
+  ARGS: ['--acp'],
+  BASE_URL: 'acp://codebuddy',
+  API_KEY: 'acp',
+  MODEL_NAME: 'codebuddy-acp',
+  MODEL_FAMILY: 'tencent-hy',
   PROTOCOL: 'openai-chat',
 } as const;
 
+/** 默认推理走 Midscene 原生 OpenAI-compatible 模型配置（baseUrl + apiKey + modelName）。 */
 export const SERVER = {
   PORT: 4310,
   HOST: '127.0.0.1',
@@ -23,14 +26,12 @@ export const SERVER = {
 export const DATA_DIR = SERVER.DATA_DIR;
 export const RECORDINGS_DIR = path.join(DATA_DIR, 'recordings');
 export const REPORT_DIR = path.join(DATA_DIR, 'midscene_run', 'report');
+/** 持久化浏览器登录态，headed 登录一次后录制可复用 cookie */
+export const BROWSER_PROFILE_DIR = path.join(DATA_DIR, 'browser-profile');
+/** Playground 静态页面目录 */
+export const PLAYGROUND_DIR = path.resolve('./playground');
 
-/** 把常量写入 Midscene 环境变量；已显式设置的环境变量优先。 */
+/** 必须在 @midscene/web 加载前调用，决定报告输出目录。 */
 export function applyConfig(): void {
-  process.env.MIDSCENE_MODEL_BASE_URL ||= MAGPIE.BASE_URL;
-  process.env.MIDSCENE_MODEL_API_KEY ||= MAGPIE.API_KEY;
-  process.env.MIDSCENE_MODEL_NAME ||= MAGPIE.MODEL_NAME;
-  process.env.MIDSCENE_MODEL_FAMILY ||= MAGPIE.MODEL_FAMILY;
-  process.env.MIDSCENE_MODEL_PROTOCOL ||= MAGPIE.PROTOCOL;
-  // 必须在 @midscene/web 加载前设置，决定报告输出目录
-  process.env.MIDSCENE_RUN_DIR = process.env.MIDSCENE_RUN_DIR || path.join(DATA_DIR, 'midscene_run');
+  process.env.MIDSCENE_RUN_DIR ||= path.join(DATA_DIR, 'midscene_run');
 }

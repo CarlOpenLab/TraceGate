@@ -132,6 +132,7 @@ export function buildChangeDoc(result: RecordResult, acceptance: AcceptanceRepor
     `- 时间: ${result.startedAt} ~ ${result.finishedAt}`,
     `- 结论: **${acceptance.status === 'passed' ? '通过' : '未通过'}**（${acceptance.score} 分）`,
     `- 需求 Prompt: ${result.request.prompt.replace(/\r?\n/g, ' ')}`,
+    `- 推理提供方: ${result.provider}${result.agent ? `（${result.agent.label}: ${[result.agent.command, result.agent.args.join(' ')].join(' ').trim()}）` : ''}`,
     result.request.url ? `- 起始页面: ${result.request.url}` : '',
     '',
     '## 一、本次变更',

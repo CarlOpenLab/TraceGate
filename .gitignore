@@ -9,7 +9,8 @@ out/
 *.tsbuildinfo
 coverage/
 
-# runtime artifacts: recordings, Midscene reports, browser profile, Playwright output
+# runtime artifacts: recordings, timeline, browser profile, Midscene reports, Playwright output
+# src/ recreates data/ on demand, so a fresh clone needs nothing from here
 data/
 midscene_run/
 playwright-report/
@@ -22,6 +23,9 @@ blob-report/
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+credentials.json
 
 # logs
 *.log
@@ -37,9 +41,13 @@ temp/
 *.tmp
 *.bak
 *.swp
+*~
 
 # local agent / editor state
 .commandcode/
+.qoder/
+.claude/
+.cursor/
 .vscode/
 .idea/
 *.code-workspace
@@ -48,3 +56,7 @@ temp/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# NOTE: playground/ and examples/ are source, not scratch — do not ignore them.
+# src/server.ts serves playground/index.html on GET /, and examples/ is the
+# request-schema reference for this framework.

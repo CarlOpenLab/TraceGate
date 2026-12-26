@@ -2,8 +2,20 @@ import fs from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
-import { applyConfig, RECORDINGS_DIR, REPORT_DIR, SERVER } from './constants.js';
+import { chromium, type BrowserContext, type Page } from 'playwright';
+import { applyConfig, ACP, BROWSER_PROFILE_DIR, RECORDINGS_DIR, REPORT_DIR, SERVER } from './constants.js';
+import { AcpClient, createAcpOpenAIClient } from './acp.js';
+import {
+  ConfigValidationError,
+  getEffectiveConfig,
+  validateOpenAIConfig,
+} from './config.js';
+import {
+  resolveAgent,
+  resolveProvider,
+  type Provider,
+  type ResolvedAgent,
+} from './agents.js';
 import {
   appendTimeline,
   buildAcceptance,
@@ -13,8 +25,6 @@ import {
   type AcceptanceReport,
   type ChangeItem,
 } from './change.js';
-
-applyConfig();
 
 export interface RecordRequest {
   /** Natural-language requirement from the calling agent. */
@@ -38,6 +48,10 @@ export interface RecordRequest {
   repoDir?: string;
   /** git diff 的对比基线，默认 HEAD~1 */
   baseRef?: string;
+  /** 可选：ACP agent 预设 id */
+  agent?: string;
+  /** 推理提供方，默认跟随已保存配置（openai-compatible） */
+  provider?: Provider;
 }
 
 export interface RecordArtifacts {
@@ -59,6 +73,8 @@ export interface RecordResult {
   request: RecordRequest;
   artifacts: RecordArtifacts;
   acceptance: AcceptanceReport;
+  provider: Provider;
+  agent?: { id: string; label: string; command: string; args: string[] };
   error?: string;
 }
 
@@ -117,6 +133,20 @@ export async function recordFromPrompt(req: RecordRequest): Promise<RecordResult
     throw new Error('prompt is required');
   }
 
+  const config = await getEffectiveConfig();
+  const provider = await resolveProvider(req.provider, config);
+  const resolvedAgent: ResolvedAgent | undefined = provider === 'acp'
+    ? await resolveAgent({ agent: req.agent, timeoutMs: req.timeoutMs }, config)
+    : undefined;
+  if (provider === 'openai-compatible') {
+    const v = validateOpenAIConfig(config);
+    if (!v.ok) {
+      throw new ConfigValidationError(
+        `openai-compatible provider is not configured: missing ${v.missing.join(', ')}. Set them in the web settings page (/api/config) or via MIDSCENE_MODEL_* env vars.`,
+      );
+    }
+  }
+
   const id = `${new Date().toISOString().replace(/[:.]/g, '-')}-${crypto.randomBytes(3).toString('hex')}`;
   const runDir = path.join(RECORDINGS_DIR, id);
   const videoDir = path.join(runDir, 'video');
@@ -142,26 +172,55 @@ export async function recordFromPrompt(req: RecordRequest): Promise<RecordResult
   await fs.writeFile(artifacts.caseYaml, buildCaseYaml(req, assertions), 'utf8');
 
   const checks: AcceptanceCheck[] = [];
-  let browser: Browser | undefined;
+  let acp: AcpClient | undefined;
   let context: BrowserContext | undefined;
   let page: Page | undefined;
   let actError: string | undefined;
 
   try {
+    applyConfig();
     // Loaded dynamically so MIDSCENE_RUN_DIR is already set.
     const { PlaywrightPageAgent } = await import('@midscene/web/playwright');
 
-    browser = await chromium.launch({ headless });
-    context = await browser.newContext({
+    if (provider === 'acp') {
+      acp = await AcpClient.create({
+        command: resolvedAgent!.command,
+        args: resolvedAgent!.args,
+        cwd: resolvedAgent!.cwd,
+        timeoutMs: resolvedAgent!.timeoutMs,
+      });
+    }
+
+    context = await chromium.launchPersistentContext(BROWSER_PROFILE_DIR, {
+      headless,
       viewport,
       recordVideo: { dir: videoDir, size: viewport },
     });
-    page = await context.newPage();
+    page = context.pages()[0] ?? await context.newPage();
     if (req.url) {
       await page.goto(req.url, { waitUntil: 'domcontentloaded', timeout: 30000 });
     }
 
-    const agent = new PlaywrightPageAgent(page);
+    // 显式传入模型配置，绕过 Midscene 全局 env 缓存，server 修改配置后无需重启。
+    const modelConfig: Record<string, string> = provider === 'acp'
+      ? {
+          MIDSCENE_MODEL_NAME: ACP.MODEL_NAME,
+          MIDSCENE_MODEL_BASE_URL: ACP.BASE_URL,
+          MIDSCENE_MODEL_API_KEY: ACP.API_KEY,
+          MIDSCENE_MODEL_FAMILY: ACP.MODEL_FAMILY,
+          MIDSCENE_MODEL_PROTOCOL: ACP.PROTOCOL,
+        }
+      : {
+          MIDSCENE_MODEL_NAME: config.openaiCompatible.modelName,
+          MIDSCENE_MODEL_BASE_URL: config.openaiCompatible.baseUrl,
+          MIDSCENE_MODEL_API_KEY: config.openaiCompatible.apiKey,
+          MIDSCENE_MODEL_PROTOCOL: config.openaiCompatible.protocol,
+          ...(config.openaiCompatible.modelFamily ? { MIDSCENE_MODEL_FAMILY: config.openaiCompatible.modelFamily } : {}),
+        };
+    const agent = new PlaywrightPageAgent(page, {
+      modelConfig,
+      ...(provider === 'acp' && acp ? { createOpenAIClient: createAcpOpenAIClient(acp) } : {}),
+    });
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(new Error('recording timed out')), req.timeoutMs ?? SERVER.TIMEOUT_MS);
     try {
@@ -203,7 +262,7 @@ export async function recordFromPrompt(req: RecordRequest): Promise<RecordResult
   } finally {
     const video = page?.video();
     if (context) await context.close().catch(() => undefined);
-    if (browser) await browser.close().catch(() => undefined);
+    await acp?.close().catch(() => undefined);
 
     if (video) {
       const raw = await video.path().catch(() => undefined);
@@ -231,6 +290,17 @@ export async function recordFromPrompt(req: RecordRequest): Promise<RecordResult
     durationMs: finishedMs - startedMs,
     request: req,
     artifacts,
+    provider,
+    ...(provider === 'acp' && resolvedAgent
+      ? {
+          agent: {
+            id: resolvedAgent.id,
+            label: resolvedAgent.label,
+            command: resolvedAgent.command,
+            args: resolvedAgent.args,
+          },
+        }
+      : {}),
     acceptance: {
       status: 'passed',
       score: 0,

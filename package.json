@@ -7,7 +7,9 @@
     "serve": "tsx src/server.ts",
     "mcp": "tsx src/mcp.ts",
     "cli": "tsx src/cli.ts",
-    "typecheck": "tsc --noEmit"
+    "login": "tsx src/login.ts",
+    "typecheck": "tsc --noEmit",
+    "agent:check": "tsx src/agent-check.ts"
   },
   "dependencies": {
     "@midscene/web": "^1.21.2",
