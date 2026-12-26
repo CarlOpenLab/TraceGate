@@ -1,0 +1,31 @@
+{
+  "name": "TraceGate Demo 需求验收示例",
+  "url": "http://127.0.0.1:4310/demo",
+  "evidence": "both",
+  "requirements": [
+    {
+      "id": "notify-toggle",
+      "title": "消息通知开关",
+      "description": "点击通知开关后状态切换为已开启",
+      "prompt": "点击页面上的“通知开关”按钮一次",
+      "acceptance": "消息通知区域显示“已开启”",
+      "evidence": "both"
+    },
+    {
+      "id": "counter-inc",
+      "title": "计数器增加",
+      "description": "连续点击两次“增加”后数值变为 2",
+      "prompt": "点击“增加”按钮两次",
+      "acceptance": "计数器当前数量显示为 2",
+      "evidence": "screenshot"
+    },
+    {
+      "id": "save-modal",
+      "title": "保存成功弹窗",
+      "description": "打开弹窗后展示保存成功提示",
+      "prompt": "点击“打开弹窗”按钮",
+      "acceptance": "页面弹出包含“保存成功”的对话框",
+      "evidence": "video"
+    }
+  ]
+}

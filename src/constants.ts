@@ -15,10 +15,11 @@ export const ACP = {
 } as const;
 
 /** 默认推理走 Midscene 原生 OpenAI-compatible 模型配置（baseUrl + apiKey + modelName）。 */
+const envPort = Number(process.env.TRACEGATE_PORT);
 export const SERVER = {
-  PORT: 4310,
-  HOST: '127.0.0.1',
-  DATA_DIR: path.resolve('./data'),
+  PORT: Number.isInteger(envPort) && envPort > 0 ? envPort : 4310,
+  HOST: process.env.TRACEGATE_HOST || '127.0.0.1',
+  DATA_DIR: path.resolve(process.env.TRACEGATE_DATA_DIR || './data'),
   HEADLESS: true,
   TIMEOUT_MS: 180_000,
 } as const;

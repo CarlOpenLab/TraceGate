@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TraceGate · Agent UI 验收</title>
+  <title>TraceGate · 需求验收看板</title>
   <style>
     :root {
       --bg: #f4f6fb;
@@ -36,13 +36,16 @@
       justify-content: space-between;
       gap: 16px;
       flex-wrap: wrap;
-      padding: 18px 24px;
+      padding: 16px 24px;
       background: var(--card);
       border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
     }
     .brand { display: flex; align-items: center; gap: 12px; }
     .logo {
-      width: 40px; height: 40px; border-radius: 11px;
+      width: 38px; height: 38px; border-radius: 11px;
       display: grid; place-items: center;
       background: var(--primary); color: #fff;
       font-weight: 800; letter-spacing: -0.5px;
@@ -52,14 +55,15 @@
     .status-pills { display: flex; gap: 8px; flex-wrap: wrap; }
     .pill {
       display: inline-flex; align-items: center; gap: 6px;
-      padding: 5px 10px; border-radius: 999px;
+      padding: 4px 10px; border-radius: 999px;
       background: #f1f3f7; color: #344054; font-size: 12px; font-weight: 600;
       border: 1px solid var(--border);
     }
     .pill.ok { background: var(--ok-bg); color: var(--ok); border-color: #b9e5d8; }
     .pill.bad { background: var(--bad-bg); color: var(--bad); border-color: #f6c7c2; }
     .pill.warn { background: var(--warn-bg); color: var(--warn); border-color: #f3d7ac; }
-    main { max-width: 1040px; margin: 0 auto; padding: 22px 20px 48px; }
+    .pill.primary { background: var(--primary-soft); color: var(--primary); border-color: #c7d4ff; }
+    main { max-width: 1360px; margin: 0 auto; padding: 20px 22px 56px; }
     .tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
     .tab {
       appearance: none; border: 1px solid transparent; background: transparent;
@@ -76,7 +80,7 @@
     }
     .card h2 { margin: 0 0 4px; font-size: 16px; }
     .card-head p { margin: 0 0 16px; color: var(--muted); }
-    .head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
     .head-row h2 { margin: 0; }
     h3 { margin: 0 0 12px; font-size: 14px; }
     .config-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; }
@@ -94,7 +98,7 @@
     .choice input { margin-top: 3px; accent-color: var(--primary); }
     .choice strong { display: block; font-size: 13px; }
     .choice span { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
-    .field { margin-bottom: 13px; }
+    .field { margin-bottom: 12px; }
     .field label { display: block; font-weight: 600; margin-bottom: 5px; font-size: 13px; }
     input[type="text"], input[type="url"], input[type="password"], input[type="number"], select, textarea {
       width: 100%; padding: 9px 10px; border: 1px solid #d0d5dd; border-radius: 8px;
@@ -107,16 +111,21 @@
     .hint { color: var(--muted); font-size: 12px; margin-top: 4px; }
     .checkbox { display: inline-flex; align-items: center; gap: 7px; font-weight: 500; color: #344054; margin-top: 7px; cursor: pointer; }
     .checkbox input { accent-color: var(--primary); }
-    .actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; margin-top: 14px; }
+    .actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; margin-top: 12px; }
     .btn {
       appearance: none; border: 1px solid #d0d5dd; background: #fff; color: var(--text);
-      padding: 8px 14px; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer;
+      padding: 7px 13px; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer;
     }
     .btn:hover { background: #f5f7fb; }
     .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
     .btn.primary:hover { background: #2748bb; }
+    .btn.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+    .btn.ok:hover { background: #0e5a48; }
+    .btn.reject { background: #fff; border-color: #f0b4ae; color: var(--bad); }
+    .btn.reject:hover { background: var(--bad-bg); }
     .btn.ghost { border-color: transparent; color: var(--muted); }
-    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .btn.sm { padding: 5px 10px; font-size: 12px; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
     .msg { margin-top: 12px; padding: 9px 12px; border-radius: 8px; font-weight: 600; }
     .msg.ok { background: var(--ok-bg); color: var(--ok); }
     .msg.err { background: var(--bad-bg); color: var(--bad); }
@@ -126,28 +135,25 @@
     .kv span:last-child { text-align: right; word-break: break-all; }
     code { background: #f1f3f7; padding: 2px 6px; border-radius: 5px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; }
     .health-box { margin-bottom: 10px; }
-    .empty { color: var(--muted); padding: 18px 0; text-align: center; }
+    .empty { color: var(--muted); padding: 24px 12px; text-align: center; }
     .error { color: var(--bad); background: var(--bad-bg); border-radius: 8px; padding: 9px 12px; margin: 10px 0; }
-    .result-card { margin-top: 18px; border: 1px solid var(--border); border-radius: 12px; padding: 16px; background: #fbfcfe; }
-    .result-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
-    .result-head h3 { margin: 0; font-size: 15px; }
-    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .notice { color: var(--warn); background: var(--warn-bg); border-radius: 8px; padding: 8px 12px; margin: 10px 0; font-size: 13px; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
     .badge.ok { background: var(--ok-bg); color: var(--ok); }
     .badge.bad { background: var(--bad-bg); color: var(--bad); }
-    .checks { list-style: none; padding: 0; margin: 12px 0 4px; }
-    .checks li { padding: 7px 0; border-bottom: 1px solid var(--border); }
-    .checks li:last-child { border-bottom: 0; }
-    .checks li span { font-weight: 800; font-size: 12px; margin-right: 6px; }
-    .checks li.pass span { color: var(--ok); }
-    .checks li.fail span { color: var(--bad); }
+    .badge.warn { background: var(--warn-bg); color: var(--warn); }
+    .badge.neutral { background: #f1f3f7; color: #475467; }
+    .badge.primary { background: var(--primary-soft); color: var(--primary); }
     .links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
     .links a {
       color: var(--primary); text-decoration: none; font-weight: 600;
       border: 1px solid #c7d4ff; background: var(--primary-soft);
-      padding: 5px 10px; border-radius: 7px; font-size: 12px;
+      padding: 4px 10px; border-radius: 7px; font-size: 12px;
     }
     .links a:hover { text-decoration: underline; }
     .record-item { border: 1px solid var(--border); border-radius: 11px; padding: 13px 15px; margin-bottom: 10px; background: #fbfcfe; }
+    .record-item.clickable { cursor: pointer; }
+    .record-item.clickable:hover { border-color: #b8c8fa; background: #f7f9ff; }
     .record-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .record-meta { color: var(--muted); font-size: 12px; margin: 4px 0; }
     .record-prompt { font-size: 13px; color: #344054; white-space: pre-wrap; word-break: break-word; }
@@ -156,10 +162,75 @@
       overflow: auto; max-height: 360px; font-size: 12px; white-space: pre-wrap; word-break: break-word;
       font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
     }
-    @media (max-width: 780px) {
+
+    /* 验收看板 */
+    .board-summary { position: sticky; top: 76px; z-index: 10; }
+    .board-summary .sub { color: var(--muted); font-size: 13px; margin-top: 6px; }
+    .filters { display: inline-flex; gap: 4px; background: #f1f3f7; padding: 3px; border-radius: 10px; }
+    .filters button { border: 0; background: transparent; padding: 5px 11px; border-radius: 8px; font: inherit; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; }
+    .filters button.active { background: #fff; color: var(--primary); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+    .req-card { border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); margin-bottom: 16px; overflow: hidden; }
+    .req-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; padding: 15px 20px; border-bottom: 1px solid var(--border); background: #fcfdff; }
+    .req-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .req-num { color: var(--muted); font-weight: 600; }
+    .req-badges { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .req-body { padding: 18px 20px; }
+    .evidence-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .evidence-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .evidence-grid.cols-1 { grid-template-columns: 1fr; }
+    .ev-col h4 { margin: 0 0 8px; font-size: 12px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+    .info-block { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 13px; }
+    .info-block p { margin: 0 0 8px; white-space: pre-wrap; word-break: break-word; }
+    .info-block p:last-child { margin-bottom: 0; }
+    .info-block .lbl { color: var(--muted); font-size: 12px; font-weight: 600; margin-bottom: 2px; }
+    .media-box { border: 1px solid var(--border); border-radius: 10px; background: #0f172a; min-height: 150px; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; margin-bottom: 10px; }
+    .media-box img, .media-box video { width: 100%; max-height: 460px; display: block; object-fit: contain; background: #0f172a; }
+    .media-placeholder { color: #94a3b8; font-size: 13px; padding: 36px 12px; text-align: center; }
+    .ref-img { background: #fff; border: 1px solid var(--border); }
+    .ref-img img { max-height: 220px; background: #fff; }
+    .meta-caption { font-size: 12px; color: var(--muted); margin-bottom: 10px; word-break: break-all; }
+    .ver-tag { display: inline-block; background: #1c2434; color: #fff; border-radius: 6px; padding: 1px 8px; font-size: 12px; font-weight: 800; letter-spacing: .02em; }
+    .req-verdict-line { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px; }
+    .req-verdict-line.approved { color: var(--ok); }
+    .req-verdict-line.rejected { color: var(--bad); }
+    .req-verdict-line.pending { color: var(--muted); }
+    .sep { color: #d0d5dd; margin: 0 4px; }
+    .media-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 14px; font-weight: 600; color: #344054; }
+    .media-head-label { display: flex; align-items: baseline; gap: 6px; min-width: 0; flex-wrap: wrap; }
+    .media-head-label .ver-mini { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .media-icons { display: inline-flex; gap: 4px; flex-shrink: 0; }
+    .media-icons a {
+      display: inline-grid; place-items: center; width: 28px; height: 28px;
+      border-radius: 6px; color: #475467; text-decoration: none; font-size: 15px;
+    }
+    .media-icons a:hover { background: #eef2f8; color: var(--primary); }
+    .ask-strip { font-size: 13px; color: #344054; margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: baseline; }
+    .ask-strip .k { color: var(--muted); font-weight: 600; margin-right: 4px; }
+    .provenance { font-size: 12px; color: var(--muted); margin: -4px 0 12px; word-break: break-all; }
+    .gap-strip { background: var(--warn-bg); border: 1px solid #f3d7ac; border-radius: 10px; padding: 10px 14px; margin: 12px 0 0; font-size: 13px; color: #7a4505; }
+    .gap-strip a { color: #7a4505; font-weight: 600; margin-right: 12px; }
+    .comment-list { margin: 12px 0; }
+    .comment-item { padding: 8px 12px; background: #f8fafc; border-radius: 8px; margin-bottom: 6px; border-left: 3px solid #cbd5e1; }
+    .comment-item .meta { font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+    .comment-item .text { white-space: pre-wrap; word-break: break-word; }
+    .comment-input-row textarea { min-height: 68px; }
+    .req-foot { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+    details.history { margin-top: 12px; }
+    details.history summary { cursor: pointer; font-size: 12px; color: var(--muted); font-weight: 600; }
+    details.history ul { margin: 6px 0 0; padding-left: 18px; font-size: 12px; }
+
+    /* 发起评审需求编辑 */
+    .req-edit { border: 1px solid var(--border); border-radius: 11px; padding: 14px 16px; margin-bottom: 12px; background: #fbfcfe; }
+    .req-edit-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 700; }
+    details.advanced { margin-top: 8px; border: 1px dashed var(--border); border-radius: 10px; padding: 10px 14px; }
+    details.advanced summary { cursor: pointer; font-weight: 600; color: var(--muted); }
+
+    @media (max-width: 980px) {
+      .evidence-grid, .evidence-grid.cols-2 { grid-template-columns: 1fr; }
       .config-grid, .row, .row-3, .choice-row { grid-template-columns: 1fr; }
       .card { padding: 16px; }
-      main { padding: 16px 12px 36px; }
+      main { padding: 14px 12px 36px; }
+      .board-summary { position: static; }
     }
   </style>
 </head>
@@ -169,7 +240,7 @@
       <div class="logo">TG</div>
       <div>
         <h1>TraceGate</h1>
-        <p>Agent 驱动的 UI 验收录制 · Midscene + ACP</p>
+        <p>逐需求截图 / 录屏验收看板 · Midscene + ACP</p>
       </div>
     </div>
     <div class="status-pills" id="statusPills">
@@ -179,12 +250,121 @@
 
   <main>
     <nav class="tabs" role="tablist">
-      <button class="tab active" type="button" data-tab="config">模型配置</button>
-      <button class="tab" type="button" data-tab="record">录制验收</button>
+      <button class="tab active" type="button" data-tab="board">验收看板</button>
+      <button class="tab" type="button" data-tab="create">发起评审</button>
       <button class="tab" type="button" data-tab="history">历史记录</button>
+      <button class="tab" type="button" data-tab="config">模型配置</button>
     </nav>
 
-    <section class="panel active" id="panel-config">
+    <section class="panel active" id="panel-board">
+      <div class="card board-summary" id="boardSummary">
+        <div class="head-row" style="margin-bottom:0">
+          <h2>验收看板</h2>
+          <button type="button" class="btn primary" data-goto-create="1">+ 发起新评审</button>
+        </div>
+      </div>
+      <div id="boardContent">
+        <div class="card"><div class="empty">当前还没有打开的看板。点击右上角“发起新评审”创建，或前往“历史记录”打开已有看板。</div></div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-create">
+      <div class="card">
+        <div class="card-head">
+          <h2>发起需求评审</h2>
+          <p>把需求逐条列出，TraceGate 会在同一个浏览器队列里为每条需求独立录制截图和/或视频，并立即生成可分享的验收看板链接（后台采集，无需在此等待）。</p>
+        </div>
+        <form id="createReviewForm" autocomplete="off">
+          <div class="row">
+            <div class="field">
+              <label for="revName">评审名称（可选）</label>
+              <input id="revName" type="text" placeholder="例如：通知开关与计数器改版验收">
+            </div>
+            <div class="field">
+              <label for="revUrl">默认起始 URL（每条需求也可单独覆盖）</label>
+              <input id="revUrl" type="text" placeholder="例如 http://127.0.0.1:4310/demo">
+            </div>
+          </div>
+          <div class="row-3">
+            <div class="field">
+              <label for="revEvidence">默认证据模式</label>
+              <select id="revEvidence">
+                <option value="both">截图 + 录屏（both）</option>
+                <option value="screenshot">仅截图（screenshot）</option>
+                <option value="video">仅录屏（video）</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="revProvider">Provider 覆盖</label>
+              <select id="revProvider">
+                <option value="">跟随配置</option>
+                <option value="openai-compatible">openai-compatible</option>
+                <option value="acp">acp</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="revAgent">ACP Agent 覆盖（仅 ACP）</label>
+              <select id="revAgent">
+                <option value="">跟随配置</option>
+              </select>
+            </div>
+          </div>
+          <div class="row-3">
+            <div class="field">
+              <label for="revTimeout">单需求超时（ms，可选）</label>
+              <input id="revTimeout" type="number" min="1000" step="1000" placeholder="180000">
+            </div>
+            <div class="field">
+              <label>&nbsp;</label>
+              <label class="checkbox"><input id="revHeaded" type="checkbox"> 显示浏览器窗口（headed）</label>
+            </div>
+          </div>
+
+          <div class="head-row" style="margin-top:10px">
+            <h3 style="margin:0">需求列表</h3>
+            <div class="actions" style="margin-top:0">
+              <button type="button" class="btn sm" id="addReqBtn">+ 添加需求</button>
+              <button type="button" class="btn sm" id="fillExampleBtn">填入示例</button>
+            </div>
+          </div>
+          <div id="reqRows"></div>
+
+          <details class="advanced">
+            <summary>高级：直接编辑 / 粘贴 JSON</summary>
+            <div class="field" style="margin-top:10px">
+              <textarea id="revJson" rows="10" placeholder='{"name":"...","url":"...","requirements":[{"title":"...","prompt":"...","acceptance":"..."}]}'></textarea>
+            </div>
+            <div class="actions">
+              <button type="button" class="btn sm" id="syncFormToJsonBtn">从表单生成 JSON</button>
+              <button type="button" class="btn sm" id="applyJsonBtn">应用 JSON 到表单</button>
+              <label class="checkbox"><input id="useJsonSubmit" type="checkbox"> 提交时直接使用上方 JSON</label>
+            </div>
+          </details>
+
+          <div class="actions">
+            <button type="submit" class="btn primary" id="createReviewBtn">创建评审并开始采集</button>
+            <span class="hint" id="createHint">创建成功后立即跳转到验收看板，可边看边等。</span>
+          </div>
+          <div id="createMsg" class="msg" hidden></div>
+        </form>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-history">
+      <div class="card">
+        <div class="head-row">
+          <h2>历史记录</h2>
+          <button type="button" class="btn ghost" id="refreshRecordsBtn">刷新</button>
+        </div>
+        <div id="recordsList"><div class="empty">加载中…</div></div>
+      </div>
+      <div class="card">
+        <h2>变更验收时间线</h2>
+        <pre id="timelineBox" class="timeline">加载中…</pre>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-config">
       <div class="card">
         <div class="card-head">
           <h2>推理配置</h2>
@@ -305,86 +485,24 @@
         <p class="hint">优先级：单次请求参数 &gt; 本页面保存的配置（data/config.json）&gt; 环境变量（MIDSCENE_MODEL_* / TRACEGATE_*）&gt; 默认值。</p>
       </div>
     </section>
-
-    <section class="panel" id="panel-record">
-      <div class="card">
-        <div class="card-head">
-          <h2>录制并验收</h2>
-          <p>描述要执行的需求，TraceGate 会驱动浏览器操作、录屏、生成逐帧回放报告和可复现 YAML 用例，并逐条执行验收断言。</p>
-        </div>
-        <form id="recordForm" autocomplete="off">
-          <div class="field">
-            <label for="recPrompt">需求 / Prompt</label>
-            <textarea id="recPrompt" rows="3" required placeholder="例如：点击页面上的 Go 按钮"></textarea>
-          </div>
-          <div class="row">
-            <div class="field">
-              <label for="recUrl">起始 URL</label>
-              <input id="recUrl" type="url" placeholder="https://... 或 data:text/html,...">
-            </div>
-            <div class="field">
-              <label for="recName">用例名称（可选）</label>
-              <input id="recName" type="text" placeholder="例如：按钮状态变更验收">
-            </div>
-          </div>
-          <div class="field">
-            <label for="recAssert">验收断言（可选）</label>
-            <input id="recAssert" type="text" placeholder="例如：页面显示 Done">
-          </div>
-          <div class="row-3">
-            <div class="field">
-              <label for="recProvider">Provider 覆盖</label>
-              <select id="recProvider">
-                <option value="">跟随配置</option>
-                <option value="openai-compatible">openai-compatible</option>
-                <option value="acp">acp</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="recAgent">ACP Agent 覆盖（仅 ACP）</label>
-              <select id="recAgent">
-                <option value="">跟随配置</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="recTimeout">超时（ms）</label>
-              <input id="recTimeout" type="number" min="1000" step="1000" placeholder="180000">
-            </div>
-          </div>
-          <div class="field">
-            <label for="recChanges">变更清单 JSON（可选）</label>
-            <textarea id="recChanges" rows="4" placeholder='[{"scope":"首页按钮","description":"点击后标题变化","acceptance":"页面显示 Done"}]'></textarea>
-            <div class="hint">每条变更可带 acceptance 断言，录制时会逐条验收并写入 changes.md / acceptance.json。</div>
-          </div>
-          <label class="checkbox"><input id="recHeaded" type="checkbox"> 显示浏览器窗口（headed）</label>
-          <div class="actions">
-            <button type="submit" class="btn primary" id="recordBtn">开始录制</button>
-            <button type="button" class="btn" id="fillExampleBtn">填入示例</button>
-            <span class="hint" id="recordHint">录制串行执行，完成前请勿重复提交。</span>
-          </div>
-        </form>
-        <div id="recordResult"></div>
-      </div>
-    </section>
-
-    <section class="panel" id="panel-history">
-      <div class="card">
-        <div class="head-row">
-          <h2>历史录制</h2>
-          <button type="button" class="btn ghost" id="refreshRecordsBtn">刷新</button>
-        </div>
-        <div id="recordsList"><div class="empty">加载中…</div></div>
-      </div>
-      <div class="card">
-        <h2>变更验收时间线</h2>
-        <pre id="timelineBox" class="timeline">加载中…</pre>
-      </div>
-    </section>
   </main>
 
   <script>
     const $ = (id) => document.getElementById(id);
-    const state = { configPayload: null, health: null };
+    const state = {
+      configPayload: null,
+      health: null,
+      tab: 'board',
+      boardId: null,
+      board: null,
+      boardFilter: 'all',
+      boardError: '',
+      boardActionMsg: '',
+    };
+    const drafts = new Map();
+    let lastBoardJson = '';
+    let pollTimer = null;
+    let pollInFlight = false;
 
     const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -409,14 +527,690 @@
     }
 
     function switchTab(name) {
+      state.tab = name;
       document.querySelectorAll('.tab').forEach((tab) => tab.classList.toggle('active', tab.dataset.tab === name));
       document.querySelectorAll('.panel').forEach((panel) => panel.classList.toggle('active', panel.id === `panel-${name}`));
       if (name === 'history') loadRecords();
+      if (name === 'board' && state.boardId) renderBoard(true);
+      schedulePoll();
     }
     document.querySelectorAll('.tab').forEach((tab) => {
       tab.addEventListener('click', () => switchTab(tab.dataset.tab));
     });
 
+    function boardShareUrl(id) {
+      return `${location.origin}/?review=${encodeURIComponent(id)}`;
+    }
+
+    function updateBoardUrl(id) {
+      const url = id ? `${location.pathname}?review=${encodeURIComponent(id)}` : location.pathname;
+      history.replaceState(null, '', url);
+    }
+
+    function openBoard(id, switchTabToo = true) {
+      state.boardId = id;
+      state.board = null;
+      state.boardError = '';
+      state.boardActionMsg = '';
+      lastBoardJson = '';
+      updateBoardUrl(id);
+      if (switchTabToo) switchTab('board');
+      loadBoard();
+    }
+
+    document.querySelectorAll('[data-goto-create]').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab('create'));
+    });
+    $('boardSummary').addEventListener('click', (event) => {
+      if (event.target.closest('[data-goto-create]')) switchTab('create');
+    });
+
+    function link(id, file, label) {
+      return `<a href="/files/${encodeURIComponent(id)}/${encodeURIComponent(file)}" target="_blank" rel="noopener">${esc(label)}</a>`;
+    }
+
+    // ---------- 验收看板 ----------
+    const STATUS_LABEL = {
+      capturing: '录制中',
+      in_review: '待确认',
+      changes_requested: '有驳回',
+      approved: '全部通过',
+    };
+    const STATUS_BADGE = { capturing: 'primary', in_review: 'warn', changes_requested: 'bad', approved: 'ok' };
+    const VERDICT_LABEL = { pending: '待确认', approved: '已通过', rejected: '已驳回' };
+    const VERDICT_BADGE = { pending: 'warn', approved: 'ok', rejected: 'bad' };
+    const CAPTURE_LABEL = { queued: '排队中', running: '录制中…', ready: '已采集', failed: '采集失败' };
+
+    function fileUrl(boardId, file) {
+      return `/files/${encodeURIComponent(boardId)}/${encodeURIComponent(file)}`;
+    }
+
+    function refSrcFor(fileField, rawField) {
+      if (fileField) return fileUrl(state.boardId, fileField);
+      return rawField || '';
+    }
+
+    function shortPageLabel(url) {
+      try {
+        const u = new URL(url);
+        return u.pathname + u.search;
+      } catch {
+        return url || '';
+      }
+    }
+
+    function renderReqCard(item, index, boardId) {
+      const isActive = item.status === 'queued' || item.status === 'running';
+      const shots = item.evidenceAssets.filter((a) => a.kind === 'screenshot');
+      const videos = item.evidenceAssets.filter((a) => a.kind === 'video');
+      const wantShot = item.evidence !== 'video' || shots.length > 0;
+      const wantVideo = item.evidence !== 'screenshot' || videos.length > 0;
+      const refSrc = refSrcFor(item.referenceImageFile, item.referenceImage);
+      const beforeSrc = refSrcFor(item.beforeImageFile, item.beforeImage);
+      const showLeftCol = Boolean(refSrc || beforeSrc);
+      const colCount = (showLeftCol ? 1 : 0) + (wantShot ? 1 : 0) + (wantVideo ? 1 : 0);
+      const targetUrl = item.url || state.board?.url || '';
+      const capturedTime = item.finishedAt ? new Date(item.finishedAt).toLocaleString() : '';
+
+      const aiBadge = item.autoCheck
+        ? `<span class="badge ${item.autoCheck.passed ? 'ok' : 'bad'}" title="AI 断言仅供参考，最终以人工确认为准">${item.autoCheck.passed ? 'AI 断言通过' : 'AI 断言未通过'}</span>`
+        : '';
+
+      let alertHtml = '';
+      if (item.status === 'failed') {
+        alertHtml += `<div class="error"><strong>采集失败：</strong>${esc(item.error || '未产出完整证据')}</div>`;
+      } else if (item.error) {
+        alertHtml += `<div class="notice">执行异常：${esc(item.error)}</div>`;
+      }
+      if (item.autoCheck && !item.autoCheck.passed) {
+        alertHtml += `<div class="notice">AI 断言未通过（仅参考）：${esc(item.autoCheck.detail || '')}</div>`;
+      }
+
+      const leftPanels = [];
+      if (beforeSrc) {
+        leftPanels.push(`<div class="media-head">
+          <div class="media-head-label"><span>修复前 (Before)</span></div>
+          <div class="media-icons"><a href="${esc(beforeSrc)}" target="_blank" rel="noopener" title="在新标签页查看大图">↗</a><a href="${esc(beforeSrc)}" download title="下载图片">⬇</a></div>
+        </div>
+        <div class="media-box ref-img"><a href="${esc(beforeSrc)}" target="_blank" rel="noopener"><img src="${esc(beforeSrc)}" alt="修复前" loading="lazy"></a></div>`);
+      }
+      if (refSrc) {
+        leftPanels.push(`<div class="media-head"${beforeSrc ? ' style="margin-top:12px"' : ''}>
+          <div class="media-head-label"><span>参考设计 (Approved)</span></div>
+          <div class="media-icons"><a href="${esc(refSrc)}" target="_blank" rel="noopener" title="在新标签页查看大图">↗</a><a href="${esc(refSrc)}" download title="下载图片">⬇</a></div>
+        </div>
+        <div class="media-box ref-img"><a href="${esc(refSrc)}" target="_blank" rel="noopener"><img src="${esc(refSrc)}" alt="参考设计" loading="lazy"></a></div>`);
+      }
+      const leftCol = showLeftCol ? `<div class="ev-col">${leftPanels.join('')}</div>` : '';
+
+      const shotCol = wantShot ? `<div class="ev-col">
+        <div class="media-head">
+          <div class="media-head-label"><span>实现截图 (Built): ${esc(shortPageLabel(targetUrl))}</span><span class="ver-mini">r${item.round}</span></div>
+          ${shots.length ? `<div class="media-icons"><a href="${fileUrl(boardId, shots[0].file)}" target="_blank" rel="noopener" title="在新标签页查看原图">↗</a><a href="${fileUrl(boardId, shots[0].file)}" download title="下载截图">⬇</a></div>` : ''}
+        </div>
+        ${shots.length
+          ? shots.map((a) => `<div class="media-box"><a href="${fileUrl(boardId, a.file)}" target="_blank" rel="noopener" title="点击查看原图"><img src="${fileUrl(boardId, a.file)}" alt="截图 R${a.round}" loading="lazy"></a></div>`).join('')
+          : `<div class="media-box"><div class="media-placeholder">${isActive ? '截图采集中…' : '暂无截图'}</div></div>`}
+      </div>` : '';
+
+      const videoCol = wantVideo ? `<div class="ev-col">
+        <div class="media-head">
+          <div class="media-head-label"><span>操作录屏 (Recording)</span><span class="ver-mini">r${item.round}</span></div>
+          ${videos.length ? `<div class="media-icons"><a href="${fileUrl(boardId, videos[0].file)}" target="_blank" rel="noopener" title="新窗口播放">↗</a><a href="${fileUrl(boardId, videos[0].file)}" download title="下载视频">⬇</a></div>` : ''}
+        </div>
+        ${videos.length
+          ? videos.map((a) => `<div class="media-box"><video controls preload="metadata" src="${fileUrl(boardId, a.file)}#t=0.1"></video></div>`).join('')
+          : `<div class="media-box"><div class="media-placeholder">${isActive ? '录屏进行中…' : '暂无录屏'}</div></div>`}
+      </div>` : '';
+
+      const verdictIcon = item.verdict === 'approved' ? '✓' : item.verdict === 'rejected' ? '✕' : '○';
+      const verdictText = item.verdict === 'approved' ? '已通过' : item.verdict === 'rejected' ? '已驳回' : '待确认';
+
+      const infoStrip = `<div class="ask-strip">
+        ${item.description ? `<span><span class="k">验收关注点</span>${esc(item.description)}</span>` : ''}
+        ${item.prompt ? `<span><span class="k">操作</span>${esc(item.prompt)}</span>` : ''}
+        ${item.acceptance ? `<span><span class="k">AI 断言（参考）</span>${esc(item.acceptance)}</span>` : ''}
+        ${targetUrl ? `<span><span class="k">页面</span><a href="${esc(targetUrl)}" target="_blank" rel="noopener" style="color:var(--primary)">${esc(shortPageLabel(targetUrl))}</a></span>` : ''}
+      </div>`;
+
+      const comments = item.comments.length
+        ? item.comments.map((c) => `<div class="comment-item">
+            <div class="meta">${esc(c.author)} · ${esc(new Date(c.createdAt).toLocaleString())}</div>
+            <div class="text">${esc(c.text)}</div>
+          </div>`).join('')
+        : '';
+
+      const historyHtml = item.history.length
+        ? `<details class="history"><summary>历史轮次（${item.history.length}）</summary><ul>
+            ${item.history.map((h) => `<li>Round ${h.round}：${h.evidenceAssets.map((a) => `<a href="${fileUrl(boardId, a.file)}" target="_blank" rel="noopener">${a.kind === 'screenshot' ? '截图' : '录屏'}</a>`).join(' / ') || '无文件'}（${esc(new Date(h.capturedAt).toLocaleString())}）</li>`).join('')}
+          </ul></details>`
+        : '';
+
+      const draft = drafts.get(item.id) || '';
+
+      return `<article class="req-card" id="req-${esc(item.id)}" data-req-card="${esc(item.id)}">
+        <div class="req-head">
+          <div class="req-title">
+            <span class="ver-tag">v${item.round}</span>
+            <span>${esc(item.title)}</span>
+            <span class="req-verdict-line ${item.verdict}">${verdictIcon} ${verdictText}</span>
+            <span class="sep">|</span>
+            <button type="button" class="btn sm ok" data-action="approve" data-req="${esc(item.id)}" style="padding:3px 10px">✓ 通过</button>
+            <button type="button" class="btn sm reject" data-action="reject" data-req="${esc(item.id)}" style="padding:3px 10px">✕ 驳回</button>
+          </div>
+          <div class="req-badges">
+            <span class="badge ${item.status === 'ready' ? 'ok' : item.status === 'failed' ? 'bad' : item.status === 'running' ? 'primary' : 'neutral'}">${CAPTURE_LABEL[item.status] || item.status}</span>
+            ${aiBadge}
+          </div>
+        </div>
+        <div class="req-body">
+          ${infoStrip}
+          ${alertHtml}
+          <div class="evidence-grid cols-${Math.max(1, colCount)}">${leftCol}${shotCol}${videoCol}</div>
+          <div class="provenance">来源: ${esc(targetUrl || '-')} · 视口 ${esc(state.board?.viewport?.width || '')}×${esc(state.board?.viewport?.height || '')} · 采集时间: ${capturedTime ? esc(capturedTime) : '采集中…'} · 轮次 v${item.round}</div>
+          <div class="comment-list">${comments}</div>
+          <div class="comment-input-row">
+            <textarea data-draft-for="${esc(item.id)}" placeholder="写下验收意见（驳回原因、修改建议等），点“驳回”会一并提交这段评论…">${esc(draft)}</textarea>
+          </div>
+          <div class="req-foot">
+            <div class="actions" style="margin-top:0">
+              <button type="button" class="btn ok" data-action="approve" data-req="${esc(item.id)}">通过</button>
+              <button type="button" class="btn reject" data-action="reject" data-req="${esc(item.id)}">驳回</button>
+              <button type="button" class="btn" data-action="comment" data-req="${esc(item.id)}">仅发表评论</button>
+            </div>
+            <button type="button" class="btn sm" data-action="rerun-item" data-req="${esc(item.id)}" ${isActive ? 'disabled' : ''}>重新录制此项</button>
+          </div>
+          ${historyHtml}
+        </div>
+      </article>`;
+    }
+
+    function renderBoard(force = false) {
+      if (!state.boardId) return;
+      const snapshot = JSON.stringify({ b: state.board, f: state.boardFilter, e: state.boardError, m: state.boardActionMsg });
+      if (!force && snapshot === lastBoardJson) return;
+      lastBoardJson = snapshot;
+
+      const active = document.activeElement;
+      const focusedDraft = active && active.dataset ? active.dataset.draftFor : null;
+      const selStart = focusedDraft ? active.selectionStart : null;
+      const selEnd = focusedDraft ? active.selectionEnd : null;
+
+      if (state.boardError && !state.board) {
+        $('boardSummary').innerHTML = `<div class="head-row" style="margin-bottom:0"><h2>验收看板</h2><button type="button" class="btn primary" data-goto-create="1">+ 发起新评审</button></div>`;
+        $('boardContent').innerHTML = `<div class="card"><div class="error">${esc(state.boardError)}</div><a href="${boardShareUrl(state.boardId)}" target="_blank" rel="noopener">打开原始链接</a></div>`;
+        return;
+      }
+      const board = state.board;
+      if (!board) {
+        $('boardContent').innerHTML = `<div class="card"><div class="empty">加载看板 ${esc(state.boardId)} 中…</div></div>`;
+        return;
+      }
+
+      const c = board.counts || { total: board.requirements.length, approved: 0, rejected: 0, pending: 0, unverified: 0 };
+      const rejectedIds = board.requirements.filter((i) => i.verdict === 'rejected').map((i) => i.id);
+      const isCapturing = board.status === 'capturing';
+      const rejectedCount = c.rejected || rejectedIds.length;
+      const linkUrl = boardShareUrl(board.id);
+
+      $('boardSummary').innerHTML = `
+        <div class="head-row">
+          <h2>${esc(board.name || board.id)}</h2>
+          <div class="actions" style="margin-top:0">
+            <span class="pill ${STATUS_BADGE[board.status] || ''}">${STATUS_LABEL[board.status] || board.status}</span>
+            <button type="button" class="btn sm" id="copyBoardLinkBtn">复制评审链接</button>
+            <button type="button" class="btn sm primary" id="rerunRejectedBtn" ${!rejectedCount || isCapturing ? 'disabled' : ''}>重跑已驳回项${rejectedCount ? ` (${rejectedCount})` : ''}</button>
+            <button type="button" class="btn primary" data-goto-create="1">+ 发起新评审</button>
+          </div>
+        </div>
+        <div class="sub">已通过 ${c.approved}/${c.total} · 驳回 ${c.rejected} · 待确认 ${c.pending}${c.unverified ? ` · <span style="color:var(--warn);font-weight:600">未验证/需注意 ${c.unverified}</span>` : ''} · ID <code>${esc(board.id)}</code></div>
+        <div class="head-row" style="margin:12px 0 0">
+          <div class="filters">
+            <button type="button" data-filter="all" class="${state.boardFilter === 'all' ? 'active' : ''}">全部 (${c.total})</button>
+            <button type="button" data-filter="pending" class="${state.boardFilter === 'pending' ? 'active' : ''}">待确认 (${c.pending})</button>
+            <button type="button" data-filter="rejected" class="${state.boardFilter === 'rejected' ? 'active' : ''}">已驳回 (${c.rejected})</button>
+          </div>
+          <div class="links" style="margin-top:0">
+            ${board.artifacts?.report ? `<a href="${fileUrl(board.id, board.artifacts.report)}" target="_blank" rel="noopener">Midscene 回放报告</a>` : ''}
+            ${board.artifacts?.changeDoc ? `<a href="${fileUrl(board.id, board.artifacts.changeDoc)}" target="_blank" rel="noopener">验收 Markdown</a>` : ''}
+            ${board.artifacts?.caseYaml ? `<a href="${fileUrl(board.id, board.artifacts.caseYaml)}" target="_blank" rel="noopener">YAML 用例</a>` : ''}
+            <a href="${esc(linkUrl)}" target="_blank" rel="noopener">分享链接</a>
+          </div>
+        </div>
+        ${(() => {
+          const gaps = board.requirements.filter((i) => i.status === 'failed' || (i.acceptance && i.autoCheck && i.autoCheck.passed === false));
+          return gaps.length ? `<div class="gap-strip"><strong>未验证 / 需注意（${gaps.length}）：</strong>${gaps.map((i) => `<a href="#req-${esc(i.id)}">${esc(i.title)}</a>`).join('')}</div>` : '';
+        })()}
+        ${isCapturing ? '<div class="notice" style="margin-bottom:0">后台正在按顺序逐条采集证据（视频需关闭页面后落盘）。已完成的条目可直接先审。</div>' : ''}
+        ${state.boardActionMsg ? `<div class="msg ok">${esc(state.boardActionMsg)}</div>` : ''}
+      `;
+
+      const filtered = board.requirements.filter((item) => {
+        if (state.boardFilter === 'pending') return item.verdict === 'pending';
+        if (state.boardFilter === 'rejected') return item.verdict === 'rejected';
+        return true;
+      });
+      $('boardContent').innerHTML = filtered.length
+        ? filtered.map((item) => renderReqCard(item, board.requirements.indexOf(item), board.id)).join('')
+        : '<div class="card"><div class="empty">当前筛选条件下没有需求。</div></div>';
+
+      if (focusedDraft) {
+        const nextInput = document.querySelector(`textarea[data-draft-for="${CSS.escape(focusedDraft)}"]`);
+        if (nextInput) {
+          nextInput.focus({ preventScroll: true });
+          if (selStart !== null) {
+            try { nextInput.setSelectionRange(selStart, selEnd); } catch {}
+          }
+        }
+      }
+    }
+
+    async function loadBoard() {
+      if (!state.boardId) return;
+      try {
+        const board = await api(`/api/reviews/${encodeURIComponent(state.boardId)}`);
+        state.board = board;
+        state.boardError = '';
+        renderBoard();
+      } catch (err) {
+        state.boardError = err.message;
+        renderBoard(true);
+      }
+    }
+
+    function schedulePoll() {
+      if (pollTimer) clearTimeout(pollTimer);
+      pollTimer = null;
+      if (state.tab !== 'board' || !state.boardId) return;
+      const delay = state.board?.status === 'capturing' ? 2000 : 4500;
+      pollTimer = setTimeout(async () => {
+        if (pollInFlight || state.tab !== 'board') { schedulePoll(); return; }
+        pollInFlight = true;
+        try { await loadBoard(); } finally { pollInFlight = false; schedulePoll(); }
+      }, delay);
+    }
+
+    $('boardContent').addEventListener('input', (event) => {
+      const forId = event.target?.dataset?.draftFor;
+      if (forId) drafts.set(forId, event.target.value);
+    });
+
+    $('boardSummary').addEventListener('click', async (event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement)) return;
+      if (target.closest('[data-goto-create]')) { switchTab('create'); return; }
+      const filterBtn = target.closest('[data-filter]');
+      if (filterBtn) {
+        state.boardFilter = filterBtn.dataset.filter;
+        renderBoard(true);
+        return;
+      }
+      if (target.id === 'copyBoardLinkBtn' && state.boardId) {
+        const url = boardShareUrl(state.boardId);
+        try {
+          await navigator.clipboard.writeText(url);
+          state.boardActionMsg = '已复制评审链接，可直接发给用户或团队确认。';
+        } catch {
+          state.boardActionMsg = `评审链接：${url}`;
+        }
+        renderBoard(true);
+        return;
+      }
+      if (target.id === 'rerunRejectedBtn' && state.boardId) {
+        target.disabled = true;
+        try {
+          await api(`/api/reviews/${encodeURIComponent(state.boardId)}/rerun`, { method: 'POST', body: '{}' });
+          state.boardActionMsg = '已开始重新录制所有被驳回项。';
+          await loadBoard();
+        } catch (err) {
+          state.boardActionMsg = '';
+          alert(`重跑失败：${err.message}`);
+        }
+      }
+    });
+
+    $('boardContent').addEventListener('click', async (event) => {
+      const btn = event.target.closest('button[data-action]');
+      if (!btn || !state.boardId) return;
+      const action = btn.dataset.action;
+      const reqId = btn.dataset.req;
+      const comment = (drafts.get(reqId) || '').trim();
+
+      if (action === 'rerun-item') {
+        btn.disabled = true;
+        try {
+          await api(`/api/reviews/${encodeURIComponent(state.boardId)}/rerun`, {
+            method: 'POST',
+            body: JSON.stringify({ ids: [reqId] }),
+          });
+          state.boardActionMsg = `已提交 ${reqId} 重新录制。`;
+          await loadBoard();
+        } catch (err) {
+          btn.disabled = false;
+          alert(`重新录制失败：${err.message}`);
+        }
+        return;
+      }
+
+      const body = {};
+      if (action === 'approve') body.verdict = 'approved';
+      if (action === 'reject') {
+        body.verdict = 'rejected';
+        if (!comment) {
+          const ta = document.querySelector(`textarea[data-draft-for="${CSS.escape(reqId)}"]`);
+          if (ta) ta.focus();
+        }
+      }
+      if (comment) body.comment = comment;
+      if (!body.verdict && !body.comment) return;
+
+      btn.disabled = true;
+      try {
+        const updated = await api(`/api/reviews/${encodeURIComponent(state.boardId)}/requirements/${encodeURIComponent(reqId)}`, {
+          method: 'PATCH',
+          body: JSON.stringify(body),
+        });
+        drafts.delete(reqId);
+        state.board = updated;
+        state.boardActionMsg = '';
+        renderBoard(true);
+        schedulePoll();
+      } catch (err) {
+        btn.disabled = false;
+        alert(`提交失败：${err.message}`);
+      }
+    });
+
+    // ---------- 发起评审（表单 + JSON） ----------
+    let formRows = [];
+
+    function emptyRow() {
+      return { title: '', description: '', prompt: '', acceptance: '', url: '', evidence: '', referenceImage: '', beforeImage: '' };
+    }
+
+    function collectRowsFromDom() {
+      document.querySelectorAll('#reqRows .req-edit').forEach((card) => {
+        const idx = Number(card.dataset.index);
+        formRows[idx] = {
+          title: card.querySelector('[data-f="title"]').value,
+          description: card.querySelector('[data-f="description"]').value,
+          prompt: card.querySelector('[data-f="prompt"]').value,
+          acceptance: card.querySelector('[data-f="acceptance"]').value,
+          url: card.querySelector('[data-f="url"]').value,
+          evidence: card.querySelector('[data-f="evidence"]').value,
+          referenceImage: card.querySelector('[data-f="referenceImage"]').value,
+          beforeImage: card.querySelector('[data-f="beforeImage"]').value,
+        };
+      });
+    }
+
+    function renderReqRows() {
+      $('reqRows').innerHTML = formRows.map((row, idx) => `<div class="req-edit" data-index="${idx}">
+        <div class="req-edit-head">
+          <span>需求 #${idx + 1}</span>
+          <button type="button" class="btn sm ghost" data-remove-row="${idx}" ${formRows.length <= 1 ? 'disabled' : ''}>删除</button>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label>需求标题 *</label>
+            <input type="text" data-f="title" value="${esc(row.title)}" placeholder="例如：消息通知开关切换">
+          </div>
+          <div class="field">
+            <label>单独起始 URL（可选，默认用上方 URL）</label>
+            <input type="text" data-f="url" value="${esc(row.url)}" placeholder="留空使用默认 URL">
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label>需求描述（改什么 / 期望什么）</label>
+            <textarea rows="2" data-f="description" placeholder="例如：开启通知后开关变绿，文字由已关闭变为已开启">${esc(row.description)}</textarea>
+          </div>
+          <div class="field">
+            <label>浏览器操作 Prompt（AI 在页面里执行什么）</label>
+            <textarea rows="2" data-f="prompt" placeholder="例如：点击“通知开关”按钮">${esc(row.prompt)}</textarea>
+          </div>
+        </div>
+        <div class="row-3">
+          <div class="field">
+            <label>AI 断言（可选，仅作参考徽标）</label>
+            <input type="text" data-f="acceptance" value="${esc(row.acceptance)}" placeholder="例如：页面显示已开启">
+          </div>
+          <div class="field">
+            <label>证据模式</label>
+            <select data-f="evidence">
+              <option value="" ${!row.evidence ? 'selected' : ''}>跟随默认</option>
+              <option value="both" ${row.evidence === 'both' ? 'selected' : ''}>截图 + 录屏</option>
+              <option value="screenshot" ${row.evidence === 'screenshot' ? 'selected' : ''}>仅截图</option>
+              <option value="video" ${row.evidence === 'video' ? 'selected' : ''}>仅录屏</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field" style="margin-bottom:0">
+            <label>参考设计图（Approved，可选，放左侧对比）</label>
+            <input type="text" data-f="referenceImage" value="${esc(row.referenceImage || '')}" placeholder="本地图片路径或 https://...">
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label>修复前截图（Before，Bug 验收可选，放左侧对比）</label>
+            <input type="text" data-f="beforeImage" value="${esc(row.beforeImage || '')}" placeholder="本地图片路径或 https://...">
+          </div>
+        </div>
+      </div>`).join('');
+    }
+
+    function buildPayloadFromRows() {
+      collectRowsFromDom();
+      const requirements = formRows.map((r) => {
+        const obj = { title: r.title.trim() };
+        if (r.description.trim()) obj.description = r.description.trim();
+        if (r.prompt.trim()) obj.prompt = r.prompt.trim();
+        if (r.acceptance.trim()) obj.acceptance = r.acceptance.trim();
+        if (r.url.trim()) obj.url = r.url.trim();
+        if (r.evidence) obj.evidence = r.evidence;
+        if (r.referenceImage.trim()) obj.referenceImage = r.referenceImage.trim();
+        if (r.beforeImage.trim()) obj.beforeImage = r.beforeImage.trim();
+        return obj;
+      });
+      const body = { requirements, evidence: $('revEvidence').value };
+      if ($('revName').value.trim()) body.name = $('revName').value.trim();
+      if ($('revUrl').value.trim()) body.url = $('revUrl').value.trim();
+      if ($('revProvider').value) body.provider = $('revProvider').value;
+      if ($('revAgent').value && (!$('revProvider').value || $('revProvider').value === 'acp')) body.agent = $('revAgent').value;
+      const timeoutRaw = $('revTimeout').value.trim();
+      if (timeoutRaw) body.timeoutMs = Math.round(Number(timeoutRaw));
+      if ($('revHeaded').checked) body.headed = true;
+      return body;
+    }
+
+    function loadPayloadIntoForm(payload) {
+      $('revName').value = payload.name || '';
+      $('revUrl').value = payload.url || '';
+      $('revEvidence').value = payload.evidence || 'both';
+      $('revProvider').value = payload.provider || '';
+      $('revAgent').value = payload.agent || '';
+      $('revTimeout').value = payload.timeoutMs || '';
+      $('revHeaded').checked = Boolean(payload.headed);
+      formRows = (Array.isArray(payload.requirements) ? payload.requirements : []).map((r) => ({
+        title: r.title || '',
+        description: r.description || '',
+        prompt: r.prompt || '',
+        acceptance: r.acceptance || '',
+        url: r.url || '',
+        evidence: r.evidence || '',
+        referenceImage: r.referenceImage || '',
+        beforeImage: r.beforeImage || '',
+      }));
+      if (!formRows.length) formRows = [emptyRow()];
+      renderReqRows();
+    }
+
+    function showCreateMsg(text, isError) {
+      const box = $('createMsg');
+      box.hidden = false;
+      box.className = `msg ${isError ? 'err' : 'ok'}`;
+      box.textContent = text;
+    }
+
+    formRows = [emptyRow()];
+    renderReqRows();
+
+    $('addReqBtn').addEventListener('click', () => {
+      collectRowsFromDom();
+      formRows.push(emptyRow());
+      renderReqRows();
+    });
+    $('reqRows').addEventListener('click', (event) => {
+      const btn = event.target.closest('[data-remove-row]');
+      if (!btn) return;
+      collectRowsFromDom();
+      formRows.splice(Number(btn.dataset.removeRow), 1);
+      if (!formRows.length) formRows = [emptyRow()];
+      renderReqRows();
+    });
+
+    $('fillExampleBtn').addEventListener('click', () => {
+      const demoUrl = `${location.origin}/demo`;
+      loadPayloadIntoForm({
+        name: 'TraceGate Demo 三条需求验收示例',
+        url: demoUrl,
+        evidence: 'both',
+        requirements: [
+          {
+            title: '消息通知开关切换',
+            description: '点击通知开关后，开关状态变为开启，当前状态文案显示“已开启”。',
+            prompt: '点击页面上的“通知开关”按钮一次',
+            acceptance: '消息通知区域显示“已开启”',
+            evidence: 'both',
+          },
+          {
+            title: '计数器累加',
+            description: '点击“增加”按钮两次后，计数器数值从 0 变为 2。',
+            prompt: '点击“增加”按钮两次',
+            acceptance: '计数器当前数量显示为 2',
+            evidence: 'screenshot',
+          },
+          {
+            title: '保存确认弹窗',
+            description: '点击“打开弹窗”后弹出对话框，展示“保存成功”文案。',
+            prompt: '点击“打开弹窗”按钮',
+            acceptance: '页面弹出包含“保存成功”的弹窗',
+            evidence: 'video',
+          },
+        ],
+      });
+      showCreateMsg('已填入 3 条示例需求，直接点“创建评审并开始采集”即可体验。', false);
+    });
+
+    $('syncFormToJsonBtn').addEventListener('click', () => {
+      try {
+        $('revJson').value = JSON.stringify(buildPayloadFromRows(), null, 2);
+        $('useJsonSubmit').checked = false;
+        showCreateMsg('已从当前表单生成 JSON。', false);
+      } catch (err) {
+        showCreateMsg(err.message, true);
+      }
+    });
+    $('applyJsonBtn').addEventListener('click', () => {
+      try {
+        const parsed = JSON.parse($('revJson').value);
+        if (!parsed || typeof parsed !== 'object') throw new Error('JSON 必须是对象');
+        loadPayloadIntoForm(parsed);
+        $('useJsonSubmit').checked = false;
+        showCreateMsg('JSON 已应用到表单。', false);
+      } catch (err) {
+        showCreateMsg(`JSON 无效：${err.message}`, true);
+      }
+    });
+
+    $('createReviewForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      let body;
+      try {
+        if ($('useJsonSubmit').checked) {
+          body = JSON.parse($('revJson').value);
+          if (!body || typeof body !== 'object') throw new Error('JSON 必须是对象');
+        } else {
+          body = buildPayloadFromRows();
+          const emptyIdx = body.requirements.findIndex((r) => !r.title);
+          if (emptyIdx >= 0) throw new Error(`需求 #${emptyIdx + 1} 的标题不能为空`);
+          if (body.timeoutMs !== undefined && (!Number.isFinite(body.timeoutMs) || body.timeoutMs <= 0)) {
+            throw new Error('单需求超时必须是正整数');
+          }
+        }
+      } catch (err) {
+        showCreateMsg(err.message, true);
+        return;
+      }
+
+      $('createReviewBtn').disabled = true;
+      $('createReviewBtn').textContent = '创建中…';
+      try {
+        const created = await api('/api/reviews', { method: 'POST', body: JSON.stringify(body) });
+        $('createHint').textContent = '已创建新看板。再次提交会创建另一块看板。';
+        openBoard(created.id);
+        drafts.clear();
+      } catch (err) {
+        showCreateMsg(`创建失败：${err.message}`, true);
+      } finally {
+        $('createReviewBtn').disabled = false;
+        $('createReviewBtn').textContent = '创建评审并开始采集';
+      }
+    });
+
+    // ---------- 历史记录 ----------
+    async function loadRecords() {
+      try {
+        const records = await api('/api/records');
+        if (!records.length) {
+          $('recordsList').innerHTML = '<div class="empty">还没有评审或录制记录。</div>';
+        } else {
+          $('recordsList').innerHTML = records.map((record) => {
+            if (record.schemaVersion === 2 || record.kind === 'acceptance-review') {
+              const c = record.counts || { approved: 0, total: (record.requirements || []).length, rejected: 0 };
+              const st = record.status || 'in_review';
+              return `<div class="record-item clickable" data-open-review="${esc(record.id)}">
+                <div class="record-top">
+                  <strong>${esc(record.name || record.id)}</strong>
+                  <span class="badge ${STATUS_BADGE[st] || 'neutral'}">通过 ${c.approved}/${c.total}${c.rejected ? ` · 驳回 ${c.rejected}` : ''}</span>
+                </div>
+                <div class="record-meta">${esc(new Date(record.startedAt).toLocaleString())} · 评审看板 · ${(record.requirements || []).length} 条需求</div>
+                <div class="links"><a href="${boardShareUrl(record.id)}" target="_blank" rel="noopener">打开看板链接</a>${record.artifacts?.changeDoc ? link(record.id, record.artifacts.changeDoc, '验收文档') : ''}</div>
+              </div>`;
+            }
+            const acc = record.acceptance || {};
+            const artifacts = record.artifacts || {};
+            const links = [];
+            if (artifacts.report) links.push(link(record.id, 'report.html', '回放报告'));
+            if (artifacts.video) links.push(link(record.id, 'recording.webm', '录屏'));
+            if (artifacts.finalScreenshot) links.push(link(record.id, 'final.png', '截图'));
+            if (artifacts.caseYaml) links.push(link(record.id, 'case.yaml', 'YAML'));
+            if (artifacts.changeDoc) links.push(link(record.id, 'changes.md', '变更文档'));
+            if (artifacts.acceptance) links.push(link(record.id, 'acceptance.json', '验收 JSON'));
+            const started = record.startedAt ? new Date(record.startedAt).toLocaleString() : '-';
+            return `<div class="record-item">
+              <div class="record-top">
+                <strong>${esc(record.request?.name || record.request?.prompt || record.id)}</strong>
+                <span class="badge ${record.status === 'passed' ? 'ok' : 'bad'}">${esc(record.status)} · ${esc(acc.score ?? 0)} 分（旧版单次录制）</span>
+              </div>
+              <div class="record-meta">${esc(started)} · ${esc(record.provider || '-')}</div>
+              <div class="links">${links.join('')}</div>
+            </div>`;
+          }).join('');
+        }
+        const timeline = await fetch('/api/timeline').then((res) => res.text()).catch(() => '');
+        $('timelineBox').textContent = timeline || '（暂无时间线记录）';
+      } catch (err) {
+        $('recordsList').innerHTML = `<div class="error">${esc(err.message)}</div>`;
+      }
+    }
+    $('recordsList').addEventListener('click', (event) => {
+      const card = event.target.closest('[data-open-review]');
+      if (!card || event.target.closest('a')) return;
+      openBoard(card.dataset.openReview);
+    });
+    $('refreshRecordsBtn').addEventListener('click', loadRecords);
+
+    // ---------- 模型配置（保持原有逻辑） ----------
     function selectedProvider() {
       return document.querySelector('input[name="provider"]:checked')?.value || 'openai-compatible';
     }
@@ -521,12 +1315,12 @@
         renderAgentHint();
         $('configFile').textContent = payload.configFile || '-';
 
-        const recAgent = $('recAgent');
-        const previous = recAgent.value;
-        recAgent.innerHTML = '<option value="">跟随配置</option>' + (payload.agents || []).map((agent) =>
+        const revAgent = $('revAgent');
+        const previous = revAgent.value;
+        revAgent.innerHTML = '<option value="">跟随配置</option>' + (payload.agents || []).map((agent) =>
           `<option value="${esc(agent.id)}">${esc(agent.label)}</option>`
         ).join('');
-        if (previous) recAgent.value = previous;
+        if (previous) revAgent.value = previous;
         updateProviderHighlight();
       } catch (err) {
         showConfigMsg(`读取配置失败：${err.message}`, true);
@@ -596,153 +1390,15 @@
     });
     $('refreshHealthBtn').addEventListener('click', loadHealth);
 
-    function link(id, file, label) {
-      return `<a href="/files/${encodeURIComponent(id)}/${encodeURIComponent(file)}" target="_blank" rel="noopener">${esc(label)}</a>`;
-    }
-
-    function renderRecordResult(result, isError = false) {
-      const box = $('recordResult');
-      if (isError || !result || (!result.id && result.error)) {
-        box.innerHTML = `<div class="result-card"><div class="error">${esc(result?.error || '执行失败')}</div></div>`;
-        return;
-      }
-      const acc = result.acceptance || {};
-      const checks = (acc.checks || []).map((check) =>
-        `<li class="${check.passed ? 'pass' : 'fail'}"><span>${check.passed ? 'PASS' : 'FAIL'}</span>${esc(check.name)}${check.detail ? ` — ${esc(check.detail)}` : ''}</li>`
-      ).join('');
-      const links = [];
-      if (result.artifacts?.report) links.push(link(result.id, 'report.html', '回放报告'));
-      if (result.artifacts?.video) links.push(link(result.id, 'recording.webm', '录屏视频'));
-      if (result.artifacts?.finalScreenshot) links.push(link(result.id, 'final.png', '终态截图'));
-      if (result.artifacts?.caseYaml) links.push(link(result.id, 'case.yaml', 'YAML 用例'));
-      if (result.artifacts?.changeDoc) links.push(link(result.id, 'changes.md', '变更文档'));
-      if (result.artifacts?.acceptance) links.push(link(result.id, 'acceptance.json', '验收 JSON'));
-      box.innerHTML = `<div class="result-card">
-        <div class="result-head">
-          <h3>${acc.status === 'passed' ? '验收通过' : '验收未通过'}</h3>
-          <span class="badge ${acc.status === 'passed' ? 'ok' : 'bad'}">${esc(acc.status || result.status)} · ${esc(acc.score ?? 0)} 分</span>
-        </div>
-        <div class="kv"><span>记录 ID</span><span><code>${esc(result.id)}</code></span></div>
-        <div class="kv"><span>Provider</span><span>${esc(result.provider || '-')}${result.agent ? ` · ${esc(result.agent.id)}` : ''}</span></div>
-        <div class="kv"><span>耗时</span><span>${(Number(result.durationMs || 0) / 1000).toFixed(1)}s</span></div>
-        ${result.error ? `<div class="error">${esc(result.error)}</div>` : ''}
-        ${checks ? `<ul class="checks">${checks}</ul>` : ''}
-        <div class="links">${links.join('')}</div>
-      </div>`;
-    }
-
-    const EXAMPLE = {
-      name: '按钮状态变更验收',
-      prompt: '点击页面上的 Go 按钮',
-      url: "data:text/html,%3Ch1%20id%3Dt%3EReady%3C%2Fh1%3E%3Cbutton%20onclick%3D%22document.getElementById('t').textContent%3D'Done'%22%3EGo%3C%2Fbutton%3E",
-      assert: '页面显示 Done',
-      changes: [{
-        scope: '首页按钮',
-        description: '点击 Go 后页面标题由 Ready 变为 Done',
-        before: '点击后保持 Ready',
-        after: '点击后显示 Done',
-        acceptance: '页面显示 Done',
-        files: ['src/Button.tsx'],
-      }],
-    };
-
-    $('fillExampleBtn').addEventListener('click', () => {
-      $('recPrompt').value = EXAMPLE.prompt;
-      $('recUrl').value = EXAMPLE.url;
-      $('recAssert').value = EXAMPLE.assert;
-      $('recName').value = EXAMPLE.name;
-      $('recChanges').value = JSON.stringify(EXAMPLE.changes, null, 2);
-    });
-
-    $('recordForm').addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const prompt = $('recPrompt').value.trim();
-      if (!prompt) return;
-      const body = { prompt };
-      if ($('recUrl').value.trim()) body.url = $('recUrl').value.trim();
-      if ($('recAssert').value.trim()) body.assert = $('recAssert').value.trim();
-      if ($('recName').value.trim()) body.name = $('recName').value.trim();
-
-      const provider = $('recProvider').value;
-      if (provider) body.provider = provider;
-      const agent = $('recAgent').value;
-      if (agent && (!provider || provider === 'acp')) body.agent = agent;
-
-      const timeoutRaw = $('recTimeout').value.trim();
-      if (timeoutRaw) {
-        const timeoutMs = Number(timeoutRaw);
-        if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
-          renderRecordResult({ error: '超时时间必须是正整数' }, true);
-          return;
-        }
-        body.timeoutMs = Math.round(timeoutMs);
-      }
-      if ($('recHeaded').checked) body.headed = true;
-
-      const changesRaw = $('recChanges').value.trim();
-      if (changesRaw) {
-        try {
-          const parsed = JSON.parse(changesRaw);
-          if (!Array.isArray(parsed)) throw new Error('必须是数组');
-          body.changes = parsed;
-        } catch (err) {
-          renderRecordResult({ error: `变更清单 JSON 无效：${err.message}` }, true);
-          return;
-        }
-      }
-
-      $('recordBtn').disabled = true;
-      $('recordBtn').textContent = '录制中…';
-      $('recordResult').innerHTML = '<div class="empty">正在浏览器中执行并录制，完成后会显示验收结果…</div>';
-      try {
-        const result = await api('/api/record', { method: 'POST', body: JSON.stringify(body) });
-        renderRecordResult(result);
-        loadHealth();
-      } catch (err) {
-        renderRecordResult({ error: err.message }, true);
-      } finally {
-        $('recordBtn').disabled = false;
-        $('recordBtn').textContent = '开始录制';
-      }
-    });
-
-    async function loadRecords() {
-      try {
-        const records = await api('/api/records');
-        if (!records.length) {
-          $('recordsList').innerHTML = '<div class="empty">还没有录制记录。</div>';
-        } else {
-          $('recordsList').innerHTML = records.map((record) => {
-            const acc = record.acceptance || {};
-            const artifacts = record.artifacts || {};
-            const links = [];
-            if (artifacts.report) links.push(link(record.id, 'report.html', '回放报告'));
-            if (artifacts.video) links.push(link(record.id, 'recording.webm', '录屏'));
-            if (artifacts.finalScreenshot) links.push(link(record.id, 'final.png', '截图'));
-            if (artifacts.caseYaml) links.push(link(record.id, 'case.yaml', 'YAML'));
-            if (artifacts.changeDoc) links.push(link(record.id, 'changes.md', '变更文档'));
-            if (artifacts.acceptance) links.push(link(record.id, 'acceptance.json', '验收 JSON'));
-            const started = record.startedAt ? new Date(record.startedAt).toLocaleString() : '-';
-            return `<div class="record-item">
-              <div class="record-top">
-                <strong>${esc(record.request?.name || record.request?.prompt || record.id)}</strong>
-                <span class="badge ${record.status === 'passed' ? 'ok' : 'bad'}">${esc(record.status)} · ${esc(acc.score ?? 0)} 分</span>
-              </div>
-              <div class="record-meta">${esc(started)} · ${esc(record.provider || '-')}${record.agent ? ` · ${esc(record.agent.id)}` : ''} · ${(Number(record.durationMs || 0) / 1000).toFixed(1)}s</div>
-              <div class="record-prompt">${esc(record.request?.prompt || '')}</div>
-              <div class="links">${links.join('')}</div>
-            </div>`;
-          }).join('');
-        }
-        const timeline = await fetch('/api/timeline').then((res) => res.text()).catch(() => '');
-        $('timelineBox').textContent = timeline || '（暂无时间线记录）';
-      } catch (err) {
-        $('recordsList').innerHTML = `<div class="error">${esc(err.message)}</div>`;
-      }
-    }
-    $('refreshRecordsBtn').addEventListener('click', loadRecords);
-
     (async () => {
+      const initialId = new URLSearchParams(location.search).get('review');
+      if (initialId) {
+        state.boardId = initialId;
+        switchTab('board');
+        loadBoard();
+      } else {
+        schedulePoll();
+      }
       await Promise.all([loadConfig(), loadHealth()]);
     })();
   </script>

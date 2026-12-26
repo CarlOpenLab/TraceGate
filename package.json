@@ -9,7 +9,8 @@
     "cli": "tsx src/cli.ts",
     "login": "tsx src/login.ts",
     "typecheck": "tsc --noEmit",
-    "agent:check": "tsx src/agent-check.ts"
+    "agent:check": "tsx src/agent-check.ts",
+    "test": "node --import tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "@midscene/web": "^1.21.2",
