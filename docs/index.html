@@ -3,679 +3,1297 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>TraceGate — AI 取证 · 人来验收的逐需求看板 | Midscene &amp; MCP</title>
-  <meta name="description" content="TraceGate: AI 驱动浏览器逐需求操作并产出截图与录屏，人在验收看板上对照参考稿逐条通过或驳回，定向重跑形成闭环。支持 OpenAI 兼容视觉模型、本地 ACP Agent 与 MCP 接入。" />
-  <meta property="og:title" content="TraceGate — AI executes. Humans approve." />
-  <meta property="og:description" content="Requirement-by-requirement screenshot & video acceptance review board powered by Midscene, MCP, ACP and OpenAI-compatible vision models." />
-  <meta property="og:image" content="https://raw.githubusercontent.com/CarlOpenLab/TraceGate/main/docs/assets/board.png" />
+  <title>TraceGate — AI 改完界面，看过证据再合并 | Midscene &amp; MCP 验收看板</title>
+  <meta name="description" content="TraceGate 用 Midscene 驱动真实浏览器逐需求截图录屏，人在看板上对照设计稿逐条通过或驳回，AI 按批注改完代码只重跑被驳回项。支持 OpenAI 兼容模型、本地 ACP Agent 与 8 个 MCP 工具。" />
+  <meta property="og:title" content="TraceGate — See what AI changed before you merge it." />
+  <meta property="og:description" content="Per-requirement browser capture with screenshots and recordings, reviewed by humans side by side with design mockups. Midscene · MCP · ACP · OpenAI-compatible vision." />
+  <meta property="og:image" content="https://raw.githubusercontent.com/CarlOpenLab/TraceGate/main/docs/assets/card-rejected.png" />
   <meta property="og:type" content="website" />
   <link rel="icon" type="image/svg+xml" href="./assets/logo.svg" />
   <style>
     :root {
-      --bg: #f8fafc;
-      --border: #e2e8f0;
-      --text: #0f172a;
-      --text-2: #334155;
-      --muted: #64748b;
-      --primary: #2563eb;
-      --primary-dark: #1d4ed8;
-      --green-soft: #dcfce7;
-      --red-soft: #fee2e2;
-      --amber-soft: #fef3c7;
-      --radius: 16px;
-      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-      --shadow-md: 0 12px 32px -12px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04);
-      --shadow-lg: 0 30px 80px -20px rgba(37, 99, 235, 0.2), 0 12px 28px -12px rgba(15, 23, 42, 0.12);
-      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      --canvas: #fafaf8;
+      --surface: #ffffff;
+      --surface-2: #f3f2ee;
+      --surface-3: #f8f7f4;
+      --ink: #181a17;
+      --ink-2: #2b302b;
+      --body: #4a524c;
+      --muted: #6b736c;
+      --border: #e5e3db;
+      --border-strong: #d4d1c7;
+      --accent: #c93a1e;
+      --accent-bright: #d94224;
+      --accent-soft: #fcece8;
+      --accent-border: #f3cfc6;
+      --green: #1c7a57;
+      --green-soft: #e8f5ee;
+      --green-border: #bfe3cf;
+      --amber: #925e12;
+      --amber-soft: #fbf3e2;
+      --dark: #1c1e1b;
+      --dark-border: #2f332d;
+      --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-heading: "PingFang SC", "DengXian", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --shadow-sm: 0 1px 2px rgba(24, 26, 23, 0.04);
+      --shadow-md: 0 1px 2px rgba(24, 26, 23, 0.04), 0 8px 24px -12px rgba(24, 26, 23, 0.1);
+      --shadow-lg: 0 1px 3px rgba(24, 26, 23, 0.05), 0 16px 40px -20px rgba(24, 26, 23, 0.18), 0 40px 80px -36px rgba(24, 26, 23, 0.16);
     }
     * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+    html { scroll-behavior: smooth; scroll-padding-top: 84px; -webkit-text-size-adjust: 100%; }
     body {
-      margin: 0; color: var(--text); background: var(--bg);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-      -webkit-font-smoothing: antialiased; line-height: 1.65;
+      margin: 0;
+      background: var(--canvas);
+      color: var(--body);
+      font-family: var(--sans);
+      font-size: 16px;
+      line-height: 26px;
+      font-weight: 400;
+      overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
     }
+    h1, h2, h3, h4, p { margin: 0; }
+    h1, h2, h3 { color: var(--ink); font-weight: 600; letter-spacing: 0; }
+    h1, h2 { font-family: var(--font-heading); }
+    h1 { font-size: 56px; line-height: 64px; letter-spacing: -0.025em; }
+    h2 { font-size: 32px; line-height: 40px; letter-spacing: -0.015em; }
+    html[lang="en"] h1 { letter-spacing: -0.03em; }
+    html[lang="en"] h2 { letter-spacing: -0.02em; }
+    html[lang="zh-CN"] h1 { font-size: 50px; line-height: 64px; letter-spacing: 0.02em; }
+    html[lang="zh-CN"] h2 { font-size: 30px; line-height: 40px; letter-spacing: 0.01em; }
     a { color: inherit; text-decoration: none; }
-    img { max-width: 100%; display: block; }
-    button { font: inherit; cursor: pointer; }
-    code { font-family: var(--mono); font-size: 0.9em; background: #f1f5f9; color: #1e40af; padding: 2px 6px; border-radius: 6px; }
-    .container { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+    img { display: block; max-width: 100%; }
+    button, textarea, input { font-family: inherit; font-size: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 3px; }
+    code, pre, .mono { font-family: var(--mono); }
+    .inline-code {
+      font-family: var(--mono);
+      font-size: 0.86em;
+      background: #f0efe9;
+      color: var(--ink-2);
+      padding: 1px 6px;
+      border-radius: 5px;
+      border: 1px solid #e7e5dc;
+    }
 
+    .wrap { width: 100%; max-width: 1168px; margin: 0 auto; padding: 0 24px; }
+    .section { padding: 80px 0; }
+    .band-soft { background: var(--surface-2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+
+    /* Top navigation */
     .topbar {
       position: sticky; top: 0; z-index: 50;
-      backdrop-filter: saturate(180%) blur(14px); background: rgba(248, 250, 252, 0.85);
-      border-bottom: 1px solid rgba(226, 232, 240, 0.85);
+      background: rgba(250, 250, 248, 0.86);
+      backdrop-filter: saturate(180%) blur(14px);
+      -webkit-backdrop-filter: saturate(180%) blur(14px);
+      border-bottom: 1px solid transparent;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
     }
-    .topbar-inner { display: flex; align-items: center; justify-content: space-between; height: 70px; gap: 16px; }
-    .brand { display: flex; align-items: center; gap: 11px; font-weight: 800; font-size: 20px; letter-spacing: -0.02em; }
-    .brand img { width: 34px; height: 34px; }
-    .nav-links { display: flex; align-items: center; gap: 24px; font-size: 14px; font-weight: 500; color: var(--text-2); }
-    .nav-links a:hover { color: var(--primary); }
-    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .topbar.scrolled { border-bottom-color: var(--border); background: rgba(250, 250, 248, 0.94); }
+    .topbar-inner { height: 66px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 600; font-size: 17px; letter-spacing: -0.02em; flex-shrink: 0; }
+    .brand img { width: 28px; height: 28px; border-radius: 7px; }
+    .nav-links { display: flex; align-items: center; gap: 4px; }
+    .nav-links a {
+      padding: 7px 12px; border-radius: 8px; font-size: 14px; color: var(--body);
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .nav-links a:hover { background: #efeee8; color: var(--ink); }
+    .top-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
     .lang-btn {
-      border: 1px solid var(--border); background: #fff; color: var(--text-2);
-      padding: 7px 13px; border-radius: 999px; font-size: 13px; font-weight: 600; transition: .15s;
+      height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border-strong);
+      background: var(--surface); color: var(--ink-2); font-size: 13px; font-weight: 500;
+      white-space: nowrap; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
     }
-    .lang-btn:hover { border-color: #cbd5e1; background: #f8fafc; }
+    .lang-btn:hover { background: var(--surface-2); border-color: #c4c1b6; }
+    .btn-gh {
+      height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--ink);
+      background: var(--ink); color: #fff; font-size: 13.5px; font-weight: 500;
+      white-space: nowrap; flex-shrink: 0; display: inline-flex; align-items: center; gap: 7px;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+    .btn-gh:hover { background: #2b2f2a; }
+    .btn-gh svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+    /* Buttons */
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      border-radius: 10px; font-weight: 600; font-size: 14px; padding: 10px 18px;
-      border: 1px solid transparent; transition: transform .15s, box-shadow .15s, background .15s, border-color .15s;
-      text-decoration: none;
+      min-height: 44px; padding: 10px 20px; border-radius: 8px; font-size: 15px; font-weight: 500;
+      border: 1px solid transparent; white-space: nowrap;
+      transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease, color 0.16s ease;
     }
-    .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 8px 20px -8px rgba(37,99,235,.55); }
-    .btn-primary:hover { background: var(--primary-dark); transform: translateY(-1px); }
-    .btn-primary:disabled { background: #94a3b8; box-shadow: none; cursor: not-allowed; transform: none; }
-    .btn-outline { background: #fff; border-color: var(--border); color: var(--text); }
-    .btn-outline:hover { border-color: #cbd5e1; background: #f8fafc; }
-    .btn-dark { background: #0f172a; color: #fff; }
-    .btn-dark:hover { background: #1e293b; }
-    .btn-sm { padding: 7px 13px; font-size: 13px; border-radius: 8px; }
+    .btn:active { transform: translateY(1px); }
+    .btn-ink { background: var(--ink); color: #fff; box-shadow: 0 1px 2px rgba(24,26,23,0.18), inset 0 1px 0 rgba(255,255,255,0.1); }
+    .btn-ink:hover { background: #2b302b; box-shadow: 0 4px 12px -4px rgba(24,26,23,0.3); }
+    .btn-ink::after { content: "→"; font-weight: 400; margin-left: 2px; transition: transform 0.15s ease; }
+    .btn-ink:hover::after { transform: translateX(2px); }
+    .btn-outline { background: var(--surface); border-color: var(--border-strong); color: var(--ink); box-shadow: var(--shadow-sm); }
+    .btn-outline:hover { background: var(--surface-3); border-color: #bfbcb2; }
+    .btn-white { background: #ffffff; color: var(--ink); }
+    .btn-white:hover { background: #f0efe9; }
+    .btn-dark-line { background: rgba(255,255,255,0.06); color: #f2f3ef; border-color: rgba(255,255,255,0.24); }
+    .btn-dark-line:hover { background: rgba(255,255,255,0.13); }
 
-    .hero { position: relative; overflow: hidden; padding: 68px 0 56px; }
-    .hero::before {
-      content: ""; position: absolute; inset: -200px 0 auto 0; height: 640px; pointer-events: none; z-index: -1;
-      background:
-        radial-gradient(600px circle at 18% 20%, rgba(59,130,246,0.14), transparent 60%),
-        radial-gradient(560px circle at 85% 25%, rgba(99,102,241,0.12), transparent 60%);
+    /* Hero */
+    .hero { padding: 68px 0 80px; position: relative; }
+    .hero-copy { max-width: 780px; margin: 0 auto; text-align: center; }
+    .mark-red {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 10' preserveAspectRatio='none'%3E%3Cpath d='M2 7C32 3 78 2 118 6' fill='none' stroke='%23d94224' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: 0 94%; background-size: 100% 0.15em;
+      padding-bottom: 0.08em;
     }
-    .hero-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 44px; align-items: center; }
-    .eyebrow {
-      display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
-      background: #fff; border: 1px solid #dbeafe; color: #1d4ed8; font-size: 12.5px; font-weight: 600;
-      box-shadow: var(--shadow-sm); margin-bottom: 22px;
-    }
-    .eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 4px rgba(34,197,94,.15); }
-    h1 { font-size: clamp(34px, 4.3vw, 54px); line-height: 1.14; letter-spacing: -0.035em; margin: 0 0 22px; font-weight: 800; }
-    .grad { background: linear-gradient(100deg, #2563eb 0%, #4f46e5 55%, #7c3aed 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-    .hero-sub { font-size: 17px; color: var(--muted); margin: 0 0 30px; max-width: 560px; line-height: 1.75; }
-    .hero-ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 28px; }
-    .hero-badges { display: flex; flex-wrap: wrap; gap: 10px 18px; font-size: 13px; color: var(--muted); font-weight: 500; }
-    .hero-badges span { display: inline-flex; align-items: center; gap: 6px; }
+    .hero-sub { margin: 22px auto 0; max-width: 680px; font-size: 17px; line-height: 29px; color: var(--body); text-wrap: pretty; }
+    .hero-cta { margin-top: 32px; display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .hero-note { margin-top: 20px; font-size: 13px; line-height: 20px; color: var(--muted); }
+    .hn-part { display: inline-block; }
+    .br-mobile { display: none; }
 
+    .hero-stage { position: relative; max-width: 1040px; margin: 52px auto 0; }
     .window {
-      background: #fff; border-radius: 14px; border: 1px solid var(--border); box-shadow: var(--shadow-lg); overflow: hidden;
+      background: #ffffff; border: 1px solid rgba(24, 26, 23, 0.1); border-radius: 14px;
+      overflow: hidden; box-shadow: var(--shadow-lg);
     }
     .window-bar {
-      display: flex; align-items: center; gap: 8px; padding: 11px 14px; background: #f1f5f9; border-bottom: 1px solid var(--border);
+      height: 40px; background: #f5f4f0; border-bottom: 1px solid #e8e6de;
+      display: flex; align-items: center; justify-content: space-between; padding: 0 14px; gap: 12px;
     }
-    .w-dot { width: 11px; height: 11px; border-radius: 50%; }
-    .w-dot.r { background: #fb7185; } .w-dot.y { background: #fbbf24; } .w-dot.g { background: #34d399; }
-    .w-url {
-      flex: 1; margin-left: 8px; background: #fff; border: 1px solid var(--border); color: var(--muted);
-      font-family: var(--mono); font-size: 11.5px; padding: 4px 12px; border-radius: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    .window-bar-left { display: flex; align-items: center; gap: 6px; color: #9a9e97; }
+    .window-bar-left svg { width: 15px; height: 15px; }
+    .url-pill {
+      font-family: var(--mono); font-size: 12px; line-height: 18px; color: var(--body);
+      background: #ffffff; border: 1px solid #e6e4dc; border-radius: 6px; padding: 3px 12px;
+      display: inline-flex; align-items: center; gap: 6px; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
-    .zoomable { cursor: zoom-in; position: relative; display: block; }
-    .shot-overlay {
-      position: absolute; right: 14px; bottom: 14px; background: rgba(15,23,42,.82); color: #fff; font-size: 12px;
-      padding: 6px 12px; border-radius: 999px; backdrop-filter: blur(4px);
+    .url-pill svg { width: 11px; height: 11px; flex-shrink: 0; color: var(--green); }
+    .window-bar-right { font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .hero-shot { position: relative; cursor: zoom-in; }
+    .hero-shot img { width: 100%; aspect-ratio: 2632 / 1256; object-fit: cover; object-position: center top; }
+    .hero-shot::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      box-shadow: inset 0 0 0 1px rgba(24, 26, 23, 0.03);
     }
 
-    section.block { padding: 76px 0; }
-    .sec-head { text-align: center; max-width: 780px; margin: 0 auto 44px; }
-    .sec-kicker { color: var(--primary); font-weight: 700; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 10px; }
-    .sec-title { font-size: clamp(26px, 3vw, 38px); line-height: 1.22; letter-spacing: -0.025em; margin: 0 0 14px; font-weight: 800; }
-    .sec-desc { color: var(--muted); font-size: 16px; margin: 0; }
-
-    .pg-tabs { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 26px; }
-    .pg-tab {
-      border: 1px solid var(--border); background: #fff; color: var(--text-2); font-weight: 600; font-size: 14px;
-      padding: 9px 18px; border-radius: 999px; transition: .15s;
+    .float-card {
+      background: #ffffff; border: 1px solid rgba(24, 26, 23, 0.09); border-radius: 12px;
+      box-shadow: 0 12px 32px -8px rgba(24, 26, 23, 0.16), 0 2px 6px rgba(24, 26, 23, 0.06);
+      padding: 14px 16px; text-align: left;
     }
-    .pg-tab.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .fc-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .avatar {
+      width: 24px; height: 24px; border-radius: 50%; background: #f4d8cf; color: #a8321a;
+      font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .fc-author { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+    .fc-time { font-size: 11.5px; color: var(--muted); margin-left: auto; }
+    .fc-text { font-size: 12.5px; line-height: 20px; color: var(--ink-2); }
+    .fc-foot { margin-top: 10px; display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 500; color: var(--accent); }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; display: inline-block; flex-shrink: 0; }
+
+    .fc-pair { display: flex; flex-direction: column; gap: 8px; }
+    .fc-pair-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; }
+    .fc-pair-label { color: var(--body); font-weight: 500; }
+    .fc-pair-row + .fc-pair-row { padding-top: 8px; border-top: 1px solid #efeee8; }
+    .fc-caption { font-size: 11px; color: var(--muted); line-height: 16px; margin-top: 2px; }
+
+    .badge-mini {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600;
+      padding: 2px 8px; border-radius: 6px; line-height: 18px; white-space: nowrap;
+    }
+    .bm-green { background: var(--green-soft); color: var(--green); }
+    .bm-red { background: var(--accent-soft); color: var(--accent); }
+
+    .hero-floats {
+      display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: 16px; margin-top: 18px; align-items: stretch;
+    }
+    .hero-floats .float-card { padding: 16px 20px; display: flex; flex-direction: column; justify-content: center; box-shadow: var(--shadow-sm); }
+    .float-verdict .fc-caption { margin-top: 10px; padding-top: 10px; border-top: 1px solid #efeee8; }
+
+    /* Section headings */
+    .sec-head { margin-bottom: 36px; }
+    .sec-head h2 { max-width: 640px; }
+    .sec-sub { margin-top: 12px; font-size: 16px; line-height: 26px; color: var(--body); max-width: 640px; }
+
+    /* Interactive demo */
+    .demo-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 28px; flex-wrap: wrap; }
+    .demo-top .sec-sub { max-width: 580px; }
+    .seg {
+      display: inline-flex; align-items: center; flex-wrap: wrap; gap: 2px; padding: 4px;
+      background: #e7e6df; border-radius: 10px; max-width: 100%;
+    }
+    .seg button {
+      border: 0; background: transparent; color: var(--body); font-size: 13.5px; font-weight: 500;
+      padding: 7px 14px; border-radius: 7px; white-space: nowrap;
+      transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .seg button:hover { color: var(--ink); }
+    .seg button.active { background: #ffffff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(24,26,23,0.12), 0 1px 1px rgba(24,26,23,0.05); }
+
     .pg-panel { display: none; }
     .pg-panel.active { display: block; }
 
-    .board-mock { background: #f5f7fb; border: 1px solid var(--border); border-radius: 20px; padding: 24px; box-shadow: var(--shadow-md); }
-    .mock-top {
-      background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 18px 22px; margin-bottom: 18px;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+    .app-shell {
+      background: #f9f9f6; border: 1px solid rgba(24, 26, 23, 0.1); border-radius: 16px;
+      box-shadow: var(--shadow-md); overflow: hidden;
     }
-    .mock-title { font-weight: 700; font-size: 17px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .status-pill { font-size: 12px; padding: 4px 10px; border-radius: 999px; font-weight: 600; font-family: var(--mono); }
-    .st-ok { background: var(--green-soft); color: #15803d; }
-    .st-bad { background: var(--red-soft); color: #b91c1c; }
-    .st-warn { background: var(--amber-soft); color: #b45309; }
-    .st-info { background: #e0e7ff; color: #4338ca; }
-    .mock-sub { font-size: 13px; color: var(--muted); margin-top: 6px; }
-    .mock-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .mini-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-    .mini-card { background: #fff; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; transition: border-color .2s, box-shadow .2s; }
-    .mini-card.is-rejected { border-color: #fca5a5; box-shadow: 0 0 0 3px rgba(239,68,68,.06); }
-    .mini-card.is-approved { border-color: #86efac; box-shadow: 0 0 0 3px rgba(34,197,94,.06); }
-    .mini-card.is-busy { opacity: .78; }
-    .mc-head { padding: 11px 14px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .mc-title { font-weight: 700; font-size: 14px; }
-    .ver-tag { background: #0f172a; color: #fff; font-size: 10.5px; padding: 2px 6px; border-radius: 5px; font-family: var(--mono); }
-    .mc-body { padding: 12px 14px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
-    .mc-meta { font-size: 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .ai-tag { font-size: 11px; padding: 2px 7px; border-radius: 6px; font-weight: 600; background: var(--green-soft); color: #15803d; }
-    .verdict-tag { font-size: 11px; padding: 2px 7px; border-radius: 6px; font-weight: 600; }
-    .vt-approved { background: var(--green-soft); color: #15803d; }
-    .vt-rejected { background: var(--red-soft); color: #b91c1c; }
-    .vt-pending { background: #f1f5f9; color: #475569; }
-    .vt-busy { background: #e0e7ff; color: #4338ca; }
-    .mc-imgs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .mc-imgs.single { grid-template-columns: 1fr; }
-    .thumb-box { position: relative; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: #f8fafc; cursor: zoom-in; }
-    .thumb-box img { aspect-ratio: 16/10; object-fit: cover; width: 100%; }
-    .thumb-label { position: absolute; left: 5px; top: 5px; font-size: 10px; background: rgba(255,255,255,.92); color: #334155; padding: 1px 6px; border-radius: 4px; font-weight: 600; }
+    .app-toolbar {
+      background: #ffffff; border-bottom: 1px solid var(--border); padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    }
+    .app-status-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .status-pill {
+      font-family: var(--mono); font-size: 12px; line-height: 18px; font-weight: 500;
+      padding: 4px 10px; border-radius: 6px; white-space: nowrap;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .st-ok { background: var(--green-soft); color: var(--green); }
+    .st-bad { background: var(--accent-soft); color: var(--accent); }
+    .st-warn { background: var(--amber-soft); color: var(--amber); }
+    .st-info { background: #eceefb; color: #3b4ca8; }
+    .app-summary { font-size: 13px; color: var(--muted); }
+    .app-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn-sm {
+      min-height: 36px; height: 36px; padding: 0 14px; border-radius: 8px; font-size: 13px; font-weight: 500;
+      border: 1px solid var(--border-strong); background: #ffffff; color: var(--ink-2);
+      display: inline-flex; align-items: center; justify-content: center; white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.1s ease;
+    }
+    .btn-sm:hover:not(:disabled) { background: var(--surface-3); border-color: #bdbab0; }
+    .btn-sm:active:not(:disabled) { transform: translateY(1px); }
+    .btn-sm.primary { background: var(--ink); border-color: var(--ink); color: #ffffff; }
+    .btn-sm.primary:hover:not(:disabled) { background: #2e332e; }
+    .btn-sm:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .hint-bar {
+      display: flex; align-items: flex-start; gap: 10px; padding: 11px 20px;
+      font-size: 13px; line-height: 20px; border-bottom: 1px solid var(--border);
+      background: #f7f6f2; color: var(--body);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .hint-bar .dot { margin-top: 7px; color: #8b918a; }
+    .hint-bar.hint-st-bad { background: #fdf4f2; color: #6e2c1d; border-bottom-color: #f5ded8; }
+    .hint-bar.hint-st-bad .dot { color: var(--accent-bright); }
+    .hint-bar.hint-st-ok { background: #f1f8f4; color: #1d513c; border-bottom-color: #d6ecdf; }
+    .hint-bar.hint-st-ok .dot { color: var(--green); }
+    .hint-bar.hint-st-info { background: #f3f4fd; color: #313e88; border-bottom-color: #e1e4f8; }
+    .hint-bar.hint-st-info .dot { color: #4f64d8; }
+
+    .mock-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 20px; }
+    .mini-card {
+      background: #ffffff; border: 1px solid #e5e3db; border-radius: 12px; display: flex; flex-direction: column;
+      box-shadow: var(--shadow-sm); overflow: hidden; transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .mini-card.is-rejected { border-color: #eab9ad; }
+    .mini-card.is-approved { border-color: #c7e2d2; }
+    .mini-card.is-busy { border-color: #b9c2f0; }
+    .mc-head { padding: 14px 16px 0; }
+    .mc-meta-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+    .mono-id {
+      font-family: var(--mono); font-size: 11px; line-height: 16px; font-weight: 500; color: var(--body);
+      background: #f2f1ec; border-radius: 4px; padding: 1px 6px;
+    }
+    .ver-tag { font-family: var(--mono); font-size: 12px; line-height: 18px; color: var(--muted); font-weight: 500; }
+    .mc-title { font-size: 14.5px; line-height: 21px; font-weight: 600; color: var(--ink); }
+    .mc-body { padding: 10px 16px 12px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .mc-meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    .ai-tag {
+      font-size: 11.5px; font-weight: 500; line-height: 18px; color: #3f7358;
+      background: #f2f6f3; border: 1px solid #ddebe2; padding: 1px 7px; border-radius: 5px; white-space: nowrap;
+    }
+    .verdict-tag { font-size: 11.5px; font-weight: 600; line-height: 18px; padding: 2px 8px; border-radius: 5px; white-space: nowrap; }
+    .vt-approved { background: var(--green); color: #ffffff; }
+    .vt-rejected { background: var(--accent); color: #ffffff; }
+    .vt-pending { background: #f0efe9; color: var(--body); }
+    .vt-busy { background: #eceefb; color: #3b4ca8; }
+
+    .mc-imgs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .thumb-item { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    .thumb-box {
+      position: relative; border-radius: 8px; overflow: hidden; border: 1px solid #eae8e0;
+      background: #f4f3ef; cursor: zoom-in; aspect-ratio: 16 / 10;
+    }
+    .thumb-box img {
+      position: absolute; width: 132%; height: 124%; max-width: none; left: -16%; top: -6%;
+      object-fit: cover; transition: transform 0.25s ease;
+    }
+    .thumb-box:hover img { transform: scale(1.04); }
+    .thumb-cap { font-size: 11px; line-height: 15px; color: var(--muted); }
     .vid-btn {
-      border: 1px dashed #cbd5e1; background: #f8fafc; color: #334155; font-size: 12px; border-radius: 8px; padding: 7px 8px;
-      display: flex; align-items: center; justify-content: center; gap: 6px; transition: .15s; width: 100%;
+      width: 100%; display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 11px; border-radius: 8px; border: 1px solid #e6e4dc; background: #fafaf8;
+      font-size: 12.5px; font-weight: 500; color: var(--ink-2);
+      transition: background-color 0.15s ease, border-color 0.15s ease;
     }
-    .vid-btn:hover { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
-    textarea.mc-input {
-      width: 100%; min-height: 38px; resize: vertical; border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px;
-      font: inherit; font-size: 12px; color: var(--text); background: #fafbfc; outline: none;
+    .vid-btn:hover { background: #f2f1ec; border-color: #d3d0c6; }
+    .vid-play {
+      width: 20px; height: 20px; border-radius: 50%; background: var(--ink); color: #fff;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
-    textarea.mc-input:focus { border-color: #93c5fd; background: #fff; }
-    .mc-comment-list { font-size: 11.5px; color: var(--text-2); background: #fef2f2; border-left: 3px solid #ef4444; padding: 6px 8px; border-radius: 4px; }
-    .mc-comment-list.neutral { background: #f8fafc; border-left-color: #94a3b8; }
-    .mc-foot { display: flex; gap: 6px; align-items: center; justify-content: space-between; padding: 0 14px 14px; }
-    .mc-btns { display: flex; gap: 6px; width: 100%; }
-    .mc-btns button { flex: 1; }
-    .btn-ok { background: #ecfdf5; color: #15803d; border: 1px solid #bbf7d0; border-radius: 8px; padding: 6px 10px; font-weight: 600; font-size: 12.5px; }
-    .btn-ok:hover, .btn-ok.active { background: #16a34a; color: #fff; border-color: #16a34a; }
-    .btn-no { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; border-radius: 8px; padding: 6px 10px; font-weight: 600; font-size: 12.5px; }
-    .btn-no:hover, .btn-no.active { background: #dc2626; color: #fff; border-color: #dc2626; }
-    .hint-strip {
-      margin-top: 16px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; font-size: 13px;
-      padding: 11px 16px; border-radius: 10px;
+    .vid-play svg { width: 10px; height: 10px; margin-left: 1px; }
+    .vid-left { display: inline-flex; align-items: center; gap: 8px; }
+    .vid-ext { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+    .mc-input {
+      width: 100%; min-height: 56px; resize: vertical; border-radius: 8px;
+      border: 1px solid #e2e0d7; background: #fdfdfb; padding: 8px 10px;
+      font-size: 12.5px; line-height: 19px; color: var(--ink);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
-
-    .contrast-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-    .contrast-card { border-radius: var(--radius); padding: 28px; border: 1px solid var(--border); background: #fff; box-shadow: var(--shadow-sm); }
-    .contrast-card.bad { background: linear-gradient(180deg, #fff 0%, #fffafa 100%); border-color: #fee2e2; }
-    .contrast-card.good { background: linear-gradient(180deg, #fff 0%, #f5f9ff 100%); border-color: #bfdbfe; }
-    .contrast-card h3 { margin: 0 0 14px; font-size: 19px; display: flex; align-items: center; gap: 10px; }
-    .contrast-card ul { margin: 0; padding-left: 20px; color: var(--text-2); font-size: 14.5px; }
-    .contrast-card li { margin-bottom: 10px; }
-
-    .feat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
-    .feat-card {
-      background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 26px;
-      box-shadow: var(--shadow-sm); transition: transform .18s, box-shadow .18s, border-color .18s;
+    .mc-input::placeholder { color: #8b9089; }
+    .mc-input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgba(24, 26, 23, 0.08); }
+    .mc-comment-list {
+      border-radius: 8px; padding: 8px 10px; font-size: 12px; line-height: 19px;
+      background: #fdf3f1; border: 1px solid #f4d6ce; color: #7a2b1b;
     }
-    .feat-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: #bfdbfe; }
-    .feat-icon {
-      width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
-      background: #eff6ff; color: var(--primary); margin-bottom: 16px;
+    .mc-comment-list.neutral { background: #f5f4ef; border-color: #e8e6dd; color: var(--body); }
+    .mc-comment-list > div + div { margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(0,0,0,0.1); }
+
+    .mc-foot { padding: 0 16px 14px; }
+    .mc-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .mc-btns button {
+      height: 34px; border-radius: 8px; font-size: 13px; font-weight: 500;
+      border: 1px solid transparent; transition: all 0.15s ease;
     }
-    .feat-card h3 { margin: 0 0 8px; font-size: 17px; font-weight: 700; }
-    .feat-card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
+    .btn-ok { background: #ffffff; border-color: var(--green-border) !important; color: var(--green); }
+    .btn-ok:hover:not(:disabled) { background: #f2faf5; border-color: #93cbab !important; }
+    .btn-ok.active { background: var(--green); color: #ffffff; border-color: var(--green) !important; }
+    .btn-no { background: #ffffff; border-color: #efcfc6 !important; color: var(--accent); }
+    .btn-no:hover:not(:disabled) { background: #fff6f4; border-color: #e5a99c !important; }
+    .btn-no.active { background: var(--accent); color: #ffffff; border-color: var(--accent) !important; }
+    .mc-btns button:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    .steps-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
-    .step-box { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 20px; cursor: pointer; transition: .15s; }
-    .step-box:hover, .step-box.active { border-color: var(--primary); box-shadow: 0 10px 26px -14px rgba(37,99,235,.35); }
-    .step-num { display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; border-radius: 8px; background: #eff6ff; color: var(--primary); font-weight: 800; font-size: 14px; margin-bottom: 10px; }
-    .step-box h3 { margin: 0 0 6px; font-size: 16px; }
-    .step-box p { margin: 0; font-size: 13px; color: var(--muted); }
-    .step-detail {
-      background: #0b1220; color: #e2e8f0; border-radius: 14px; margin-bottom: 28px;
-      border: 1px solid #1e293b; overflow: hidden; box-shadow: var(--shadow-md);
+    .shot-frame { max-width: 1080px; margin: 0 auto; }
+    .shot-frame .window { cursor: zoom-in; }
+    .shot-caption { text-align: center; font-size: 13px; color: var(--muted); margin-top: 14px; }
+
+    /* Why — editorial split */
+    .why-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; align-items: start; }
+    .why-left h2 { max-width: 440px; }
+    .why-left p { margin-top: 18px; max-width: 440px; font-size: 16px; line-height: 27px; }
+    .why-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 24px; font-size: 14px; font-weight: 600; color: var(--ink); border-bottom: 1px solid var(--border-strong); padding-bottom: 2px; transition: border-color 0.15s ease, color 0.15s ease; }
+    .why-link:hover { color: var(--accent); border-color: var(--accent); }
+
+    .why-list { border-top: 1px solid var(--border); }
+    .why-item { padding: 24px 0; border-bottom: 1px solid var(--border); }
+    .why-chips { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .why-item h3 { font-size: 18px; line-height: 26px; font-weight: 600; }
+    .why-item p { margin-top: 8px; font-size: 15px; line-height: 25px; color: var(--body); max-width: 60ch; }
+
+    /* Features bento */
+    .feat-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; margin-bottom: 32px; }
+    .feat-head .sec-sub { max-width: 420px; margin-top: 0; }
+    .bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px; }
+    .bento-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 26px; display: flex; flex-direction: column; box-shadow: var(--shadow-sm); min-width: 0;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
-    .arch-wrap { background: #fff; border: 1px solid var(--border); border-radius: 20px; padding: 16px; box-shadow: var(--shadow-md); cursor: zoom-in; }
+    .bento-card:hover { border-color: #d7d4ca; box-shadow: var(--shadow-md); }
+    .b-span7 { grid-column: span 7; }
+    .b-span5 { grid-column: span 5; }
+    .b-span4 { grid-column: span 4; }
+    .bento-card h3 { font-size: 18px; line-height: 26px; font-weight: 600; letter-spacing: 0; }
+    .bento-card .b-desc { margin-top: 8px; font-size: 14.5px; line-height: 23px; color: var(--body); }
+    .b-visual { margin-top: auto; padding-top: 22px; }
 
-    .showcase-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-    .show-card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm); }
-    .show-card-body { padding: 20px 22px; }
-    .show-card h3 { margin: 0 0 6px; font-size: 16.5px; }
-    .show-card p { margin: 0; font-size: 13.5px; color: var(--muted); }
+    /* Before / After wipe */
+    .ba-wrap {
+      --pos: 32%;
+      position: relative; border-radius: 10px; overflow: hidden; border: 1px solid var(--border-strong);
+      aspect-ratio: 16 / 9; background: #e9e8e3; user-select: none;
+    }
+    .ba-wrap img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; pointer-events: none; }
+    .ba-after { position: absolute; inset: 0; }
+    .ba-before { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
+    .ba-line {
+      position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px;
+      background: #ffffff; box-shadow: 0 0 0 1px rgba(24,26,23,0.12), 0 0 12px rgba(0,0,0,0.2); z-index: 2; pointer-events: none;
+    }
+    .ba-handle {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 36px; height: 36px; border-radius: 50%; background: #ffffff;
+      box-shadow: 0 2px 8px rgba(24,26,23,0.22), 0 0 0 2px var(--accent-bright);
+      display: flex; align-items: center; justify-content: center; color: var(--ink); pointer-events: none;
+    }
+    .ba-handle svg { width: 18px; height: 18px; }
+    .ba-tag {
+      position: absolute; top: 10px; z-index: 4; font-size: 11.5px; font-weight: 600;
+      background: rgba(255,255,255,0.94); color: var(--ink); border: 1px solid rgba(24,26,23,0.1);
+      padding: 3px 9px; border-radius: 6px; pointer-events: none; box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .ba-tag-l { left: 10px; }
+    .ba-tag-r { right: 10px; }
+    .ba-range {
+      position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0;
+      cursor: ew-resize; z-index: 3; -webkit-appearance: none; appearance: none;
+    }
+    .ba-wrap:focus-within { box-shadow: 0 0 0 3px rgba(217, 66, 36, 0.3); border-color: var(--accent-bright); }
+    .ba-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; font-size: 12px; color: var(--muted); }
 
-    .qs-card { background: #fff; border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow-md); overflow: hidden; }
-    .qs-top { padding: 20px 26px; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 18px; background: #fbfdff; }
-    .seg-label { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
-    .seg { display: inline-flex; background: #f1f5f9; padding: 4px; border-radius: 10px; gap: 2px; flex-wrap: wrap; }
-    .seg button { border: 0; background: transparent; padding: 7px 13px; border-radius: 7px; font-size: 13px; font-weight: 600; color: var(--muted); }
-    .seg button.active { background: #fff; color: var(--text); box-shadow: 0 1px 3px rgba(15,23,42,.12); }
-    .qs-body { padding: 26px; display: grid; grid-template-columns: 1fr 1.25fr; gap: 28px; align-items: start; }
-    .qs-notes h3 { margin: 0 0 12px; font-size: 19px; }
-    .qs-notes ul { padding-left: 20px; margin: 0 0 20px; color: var(--text-2); font-size: 14px; }
-    .qs-notes li { margin-bottom: 8px; }
-    .req-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
-    .chip { background: #f1f5f9; color: #334155; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 7px; }
-    .doc-links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
-    .code-win { background: #0b1220; border-radius: 14px; overflow: hidden; border: 1px solid #1e293b; box-shadow: 0 14px 34px -16px rgba(15,23,42,.5); }
-    .code-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: #111b2e; color: #94a3b8; font-size: 12px; font-family: var(--mono); }
-    .copy-btn { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 6px; padding: 4px 10px; font-size: 11.5px; font-family: inherit; }
-    .copy-btn:hover { background: #334155; }
-    pre { margin: 0; padding: 18px 20px; overflow-x: auto; color: #e2e8f0; font-family: var(--mono); font-size: 12.6px; line-height: 1.75; }
-    pre code { background: transparent; color: inherit; padding: 0; border-radius: 0; font-size: inherit; }
+    /* Verdict mini lab */
+    .vd-box { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+    .vd-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 4px; background: var(--surface-2); border-radius: 10px; }
+    .vd-seg button {
+      border: 0; background: transparent; border-radius: 7px; height: 34px; font-size: 13px; font-weight: 500; color: var(--body);
+      transition: all 0.15s ease;
+    }
+    .vd-seg button:hover { color: var(--ink); }
+    .vd-seg button.active[data-vd="pending"] { background: #fff; color: var(--amber); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .vd-seg button.active[data-vd="approved"] { background: var(--green); color: #fff; font-weight: 600; box-shadow: 0 1px 3px rgba(28,122,87,0.3); }
+    .vd-seg button.active[data-vd="rejected"] { background: var(--accent); color: #fff; font-weight: 600; box-shadow: 0 1px 3px rgba(201,58,30,0.3); }
+    .vd-code-card {
+      margin-top: 12px; background: var(--dark); border: 1px solid var(--dark-border); border-radius: 10px;
+      overflow: hidden; display: flex; flex-direction: column; flex: 1;
+    }
+    .vd-code-body { display: flex; align-items: stretch; flex: 1; }
+    .vd-gutter {
+      padding: 14px 10px 14px 12px; font-family: var(--mono); font-size: 12px; line-height: 22px;
+      color: #5f685d; text-align: right; user-select: none; border-right: 1px solid #292d27; flex-shrink: 0;
+    }
+    .vd-json {
+      margin: 0; padding: 14px 16px 14px 14px;
+      font-family: var(--mono); font-size: 12px; line-height: 22px; color: #e4e7e0;
+      white-space: pre; flex: 1; min-width: 0; overflow-x: auto;
+    }
+    .vd-status {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 14px; border-top: 1px solid var(--dark-border); background: #20221f;
+      font-size: 11px; line-height: 16px; color: #9aa398;
+    }
+    .vd-status .mono { font-size: 11px; color: #c6cec2; }
+    .jk { color: #e8c589; } .js { color: #b8d8a8; } .jv-red { color: #ff9c86; } .jv-amber { color: #f2c572; } .jdim { color: #8d968b; }
 
-    .faq-list { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
-    details.faq { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 16px 22px; }
-    details.faq summary { cursor: pointer; font-weight: 600; font-size: 15px; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    /* Rerun lanes */
+    .rerun-viz { background: var(--surface-3); border: 1px solid #eceae2; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .lane { display: flex; flex-direction: column; gap: 6px; }
+    .lane-top { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--muted); }
+    .lane-top code { font-size: 11px; color: var(--ink-2); font-weight: 600; }
+    .lane-flow { display: grid; grid-template-columns: auto minmax(16px, 1fr) auto; align-items: center; column-gap: 8px; }
+    .chip-sm {
+      font-size: 11.5px; font-weight: 600; padding: 4px 9px; border-radius: 6px; line-height: 17px; white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .cs-green { background: var(--green-soft); color: var(--green); border-color: #cfeadd; }
+    .cs-muted { background: #ffffff; color: var(--muted); border-color: #e2e0d7; }
+    .cs-red { background: var(--accent-soft); color: var(--accent); border-color: #f4d0c6; }
+    .cs-ink { background: var(--ink); color: #ffffff; }
+    .lane-arrow { color: #9aa097; display: flex; align-items: center; min-width: 16px; }
+    .lane-arrow::before { content: ""; flex: 1; height: 1px; background: currentColor; }
+    .lane-arrow::after { content: ""; border-left: 4px solid currentColor; border-top: 3.5px solid transparent; border-bottom: 3.5px solid transparent; }
+    .lane-arrow.active { color: var(--accent-bright); }
+
+    /* Provider mini toggle */
+    .mp-box { background: var(--surface-3); border: 1px solid #eceae2; border-radius: 10px; padding: 10px; }
+    .mp-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; background: #ebe9e2; border-radius: 8px; }
+    .mp-seg button {
+      border: 0; background: transparent; border-radius: 6px; height: 30px; font-size: 12.5px; font-weight: 500; color: var(--body);
+      transition: all 0.15s ease;
+    }
+    .mp-seg button.active { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+    .mp-lines { padding: 10px 4px 2px; font-family: var(--mono); font-size: 11.5px; line-height: 21px; color: var(--ink-2); }
+    .mp-lines .mp-k { color: var(--muted); display: inline-block; width: 64px; }
+    .mp-lines .mp-v-green { color: var(--green); font-weight: 600; }
+
+    /* MCP tools list */
+    .tools-box { border: 1px solid #eceae2; border-radius: 10px; overflow: hidden; background: var(--surface-3); }
+    .tool-row { padding: 8px 12px; display: flex; flex-direction: column; gap: 1px; }
+    .tool-row + .tool-row { border-top: 1px solid #eae8e0; }
+    .tool-row code { font-size: 11.5px; line-height: 17px; font-weight: 600; color: var(--ink); }
+    .tool-row span { font-size: 11.5px; line-height: 17px; color: var(--muted); }
+    .tools-more { padding: 8px 12px; border-top: 1px solid #e4e2d9; background: #f2f1ec; font-family: var(--mono); font-size: 10.5px; line-height: 17px; color: var(--body); word-break: break-word; }
+
+    /* Workflow */
+    .wf-grid { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 24px; align-items: stretch; }
+    .steps-col { display: flex; flex-direction: column; }
+    .steps-col-label { font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 12px; }
+    #stepsRow { display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .step-box {
+      width: 100%; text-align: left; background: transparent; border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px 16px; display: flex; align-items: flex-start; gap: 12px;
+      transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .step-box:hover { background: var(--surface); border-color: var(--border-strong); }
+    .step-box.active { background: var(--surface); border-color: var(--ink); box-shadow: var(--shadow-sm); }
+    .step-num {
+      width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--border-strong); background: var(--surface);
+      color: var(--body); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center;
+      flex-shrink: 0; margin-top: 1px; transition: all 0.15s ease;
+    }
+    .step-box.active .step-num { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .step-title { font-size: 15px; font-weight: 600; color: var(--ink); line-height: 22px; }
+    .step-desc { font-size: 13px; line-height: 20px; color: var(--muted); margin-top: 3px; }
+
+    .code-panel {
+      background: var(--dark); border: 1px solid var(--dark-border); border-radius: 14px;
+      overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 12px 32px -20px rgba(24,26,23,0.4);
+    }
+    .code-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 11px 16px; border-bottom: 1px solid var(--dark-border); background: #20221f; min-height: 48px;
+    }
+    .code-label {
+      font-family: var(--mono); font-size: 12px; line-height: 18px; color: #a6afa2;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1;
+    }
+    .copy-btn {
+      flex-shrink: 0; height: 30px; padding: 0 11px; border-radius: 6px;
+      background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.13);
+      color: #e8ece5; font-size: 12px; font-weight: 500;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .copy-btn:hover { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.22); }
+    pre.code-body {
+      margin: 0; padding: 18px 20px; font-family: var(--mono); font-size: 12.5px; line-height: 1.75;
+      color: #e4e7e0; overflow-x: auto; flex: 1;
+    }
+    #stepCodeBody { min-height: 320px; }
+    .tk-c { color: #8c9689; } .tk-s { color: #b8d8a8; } .tk-k { color: #e8c589; }
+
+    .arch-figure { margin-top: 48px; }
+    .arch-cap { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .arch-cap h3 { font-size: 18px; line-height: 26px; font-weight: 600; }
+    .arch-cap span { font-size: 13px; color: var(--muted); }
+    #archWrap {
+      cursor: zoom-in; border-radius: 14px; overflow: hidden; border: 1px solid var(--border);
+      background: #ffffff; box-shadow: var(--shadow-sm); transition: box-shadow 0.2s ease;
+    }
+    #archWrap:hover { box-shadow: var(--shadow-md); }
+    #archImg { width: 100%; height: auto; }
+
+    /* Scenarios gallery */
+    .sc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
+    .sc-item:nth-child(2) { margin-top: 56px; }
+    .sc-frame { cursor: zoom-in; border-radius: 14px; }
+    .sc-frame img { width: 100%; height: auto; }
+    .sc-cap { margin-top: 20px; }
+    .sc-cap h3 { font-size: 19px; line-height: 27px; font-weight: 600; }
+    .sc-cap p { margin-top: 8px; font-size: 15px; line-height: 25px; color: var(--body); }
+    .sc-actions { margin-top: 12px; display: flex; gap: 16px; flex-wrap: wrap; }
+    .text-link { font-size: 13.5px; font-weight: 500; color: var(--ink); border-bottom: 1px solid var(--border-strong); padding-bottom: 1px; display: inline-flex; align-items: center; gap: 4px; }
+    .text-link:hover { color: var(--accent); border-color: var(--accent); }
+    button.text-link { background: none; border: 0; border-bottom: 1px solid var(--border-strong); border-radius: 0; padding: 0 0 1px; }
+
+    /* Quickstart */
+    .qs-panel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+      padding: 44px; box-shadow: var(--shadow-md);
+    }
+    .qs-header { margin-bottom: 28px; }
+    .qs-controls { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; margin-bottom: 32px; padding-bottom: 26px; border-bottom: 1px solid var(--border); }
+    .qs-control { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .qs-label { font-size: 13px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+    .qs-controls .seg { background: #f0efe9; border: 1px solid #e6e4dc; }
+
+    .qs-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 40px; align-items: start; }
+    .qs-title { font-size: 18px; line-height: 27px; font-weight: 600; color: var(--ink); }
+    #qsBullets { margin: 16px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 11px; }
+    #qsBullets li { position: relative; padding-left: 20px; font-size: 14.5px; line-height: 23px; color: var(--body); }
+    #qsBullets li::before {
+      content: ""; position: absolute; left: 2px; top: 9px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-bright);
+    }
+    .qs-links { margin-top: 26px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .qs-links .btn { min-height: 40px; padding: 8px 15px; font-size: 13.5px; }
+    .qs-readme-link { font-size: 14px; font-weight: 500; color: var(--ink); border-bottom: 1px solid var(--border-strong); padding-bottom: 2px; }
+    .qs-readme-link:hover { color: var(--accent); border-color: var(--accent); }
+    #codeBody { min-height: 280px; overflow-x: auto; flex: none; }
+
+    /* FAQ */
+    .faq-wrap { max-width: 780px; margin: 0 auto; }
+    .faq-head { text-align: center; margin-bottom: 32px; }
+    .faq-desc { margin-top: 10px; font-size: 15px; color: var(--muted); }
+    .faq-list { border-top: 1px solid var(--border-strong); }
+    details.faq { border-bottom: 1px solid var(--border); }
+    details.faq summary {
+      list-style: none; cursor: pointer; padding: 21px 0; display: flex; align-items: center; justify-content: space-between; gap: 20px;
+      font-size: 16px; line-height: 24px; font-weight: 550; color: var(--ink); border-radius: 4px;
+      transition: color 0.15s ease;
+    }
     details.faq summary::-webkit-details-marker { display: none; }
-    details.faq summary::after { content: "+"; color: var(--muted); font-size: 20px; font-weight: 400; flex-shrink: 0; }
-    details.faq[open] summary::after { content: "−"; }
-    details.faq p { margin: 12px 0 0; color: var(--muted); font-size: 14px; }
-
-    .cta-band {
-      background: linear-gradient(125deg, #1e3a8a 0%, #312e81 55%, #4338ca 100%); color: #fff; border-radius: 24px;
-      padding: 48px 40px; text-align: center; box-shadow: 0 26px 60px -24px rgba(49,46,129,.55);
+    details.faq summary:hover { color: var(--accent); }
+    .faq-icon {
+      width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface);
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--body);
+      transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
     }
-    .cta-band h2 { margin: 0 0 12px; font-size: clamp(24px, 3vw, 34px); letter-spacing: -0.02em; }
-    .cta-band p { margin: 0 auto 26px; max-width: 620px; color: #dbeafe; font-size: 15px; }
-    .cta-band .btn-outline { background: rgba(255,255,255,.1); color: #fff; border-color: rgba(255,255,255,.3); }
-    .cta-band .btn-outline:hover { background: rgba(255,255,255,.2); }
-    footer { padding: 34px 0 44px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--border); margin-top: 40px; background: #fff; }
-    .foot-inner { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; }
-    .foot-links { display: flex; flex-wrap: wrap; gap: 20px; }
-    .foot-links a:hover { color: var(--primary); }
+    .faq-icon svg { width: 13px; height: 13px; }
+    details.faq[open] .faq-icon { transform: rotate(45deg); background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+    .faq-a { padding: 0 44px 22px 0; font-size: 15px; line-height: 26px; color: var(--body); }
+    .faq-a code { font-family: var(--mono); font-size: 0.86em; background: #f0efe9; color: var(--ink-2); padding: 1px 6px; border-radius: 5px; }
+    .faq-foot { text-align: center; margin-top: 28px; font-size: 14px; color: var(--muted); }
+    .faq-foot a { color: var(--ink); font-weight: 500; border-bottom: 1px solid var(--border-strong); }
+    .faq-foot a:hover { color: var(--accent); border-color: var(--accent); }
 
+    /* CTA & Footer */
+    .cta-band { padding: 0 0 80px; }
+    .cta-card {
+      position: relative; overflow: hidden; background: #181a17; color: #f4f5f1; border-radius: 20px;
+      border: 1px solid #2a2e28;
+      padding: 52px 48px; display: flex; align-items: center; justify-content: space-between; gap: 36px; flex-wrap: wrap;
+      box-shadow: 0 24px 48px -28px rgba(24, 26, 23, 0.4);
+    }
+    .cta-copy { position: relative; max-width: 560px; }
+    .cta-copy h2 { color: #ffffff; font-size: 30px; line-height: 38px; }
+    .cta-copy p { margin-top: 12px; color: #bfc6bc; font-size: 15.5px; line-height: 25px; }
+    .cta-actions { position: relative; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+    footer.site-foot { border-top: 1px solid var(--border); padding: 28px 0 40px; }
+    .foot-inner { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; font-size: 13.5px; color: var(--muted); }
+    .foot-brand { display: flex; align-items: center; gap: 9px; }
+    .foot-brand img { width: 22px; height: 22px; border-radius: 5px; }
+    .foot-brand strong { color: var(--ink); font-weight: 600; font-size: 14px; }
+    .foot-links { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+    .foot-links a { color: var(--body); transition: color 0.15s ease; }
+    .foot-links a:hover { color: var(--ink); }
+
+    /* Modal & Toast */
     .modal-backdrop {
-      position: fixed; inset: 0; z-index: 100; background: rgba(15,23,42,.78); backdrop-filter: blur(4px);
-      display: none; align-items: center; justify-content: center; padding: 24px;
+      position: fixed; inset: 0; z-index: 100; display: none; align-items: center; justify-content: center;
+      padding: 28px; background: rgba(20, 22, 19, 0.74); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
     }
     .modal-backdrop.open { display: flex; }
-    .modal-box { position: relative; max-width: 1180px; width: 100%; max-height: 90vh; background: #fff; border-radius: 16px; overflow: auto; padding: 12px; box-shadow: var(--shadow-lg); }
-    .modal-box video { max-width: 100%; max-height: 78vh; border-radius: 10px; background: #000; width: 100%; }
+    .modal-dialog { position: relative; max-width: 96vw; }
     .modal-close {
-      position: sticky; top: 0; float: right; margin-left: 12px; background: #0f172a; color: #fff; border: 0; border-radius: 8px;
-      width: 32px; height: 32px; font-size: 16px; z-index: 2;
+      position: absolute; top: -17px; right: -17px; z-index: 2; width: 34px; height: 34px; border-radius: 50%;
+      background: #ffffff; border: 1px solid rgba(24, 26, 23, 0.14); color: var(--ink);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.22); transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    .modal-close:hover { background: #f0efe9; transform: scale(1.05); }
+    .modal-close svg { width: 16px; height: 16px; }
+    #modalContent video {
+      display: block; max-width: min(1040px, 90vw); max-height: 84vh; border-radius: 12px; background: #000;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.45);
+    }
+    #modalContent img {
+      display: block; width: min(1240px, 88vw) !important; max-height: 82vh; object-fit: contain;
+      border-radius: 12px; background: #ffffff; box-shadow: 0 24px 64px rgba(0,0,0,0.45);
     }
 
     .toast {
-      position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%) translateY(20px); opacity: 0; pointer-events: none;
-      background: #0f172a; color: #fff; font-size: 13px; padding: 11px 20px; border-radius: 999px; box-shadow: var(--shadow-md);
-      transition: .22s; z-index: 120; max-width: 90vw; text-align: center;
+      position: fixed; bottom: 26px; left: 50%; z-index: 200;
+      transform: translateX(-50%) translateY(10px); opacity: 0; visibility: hidden;
+      background: var(--ink); color: #ffffff; font-size: 13.5px; line-height: 20px; font-weight: 500;
+      padding: 11px 18px; border-radius: 10px; max-width: calc(100vw - 32px); text-align: center;
+      box-shadow: 0 12px 32px rgba(24,26,23,0.28); pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
     }
-    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.show { opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0); pointer-events: auto; }
 
-    @media (max-width: 980px) {
-      .hero-grid { grid-template-columns: 1fr; gap: 36px; }
-      .hero-sub { max-width: none; }
-      .mini-grid { grid-template-columns: 1fr; }
-      .feat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .steps-row { grid-template-columns: repeat(2, 1fr); }
-      .qs-body { grid-template-columns: 1fr; }
-      .showcase-grid, .contrast-grid { grid-template-columns: 1fr; }
-      .nav-links { display: none; }
+    .sec-sub, .bento-card .b-desc, .fc-text, .why-left p, .why-item p, .mc-comment-list, .qs-title, .faq-a { text-wrap: pretty; }
+    details.faq summary > span:first-child { text-wrap: pretty; }
+
+    /* Responsive */
+    @media (max-width: 1023px) {
+      .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .b-span7, .b-span5 { grid-column: span 2; }
+      .b-span4 { grid-column: span 1; }
+      .bento-card:last-child { grid-column: span 2; }
+      .mock-grid { grid-template-columns: 1fr; padding: 16px; gap: 14px; }
+      .wf-grid { grid-template-columns: 1fr; }
+      .qs-grid { grid-template-columns: 1fr; gap: 28px; }
+      .qs-panel { padding: 32px 28px; }
+      .feat-head { flex-direction: column; align-items: flex-start; gap: 12px; }
+      .feat-head .sec-sub { max-width: 620px; }
     }
-    @media (max-width: 600px) {
-      .feat-grid, .steps-row { grid-template-columns: 1fr; }
-      .board-mock { padding: 14px; }
-      .qs-body, .qs-top { padding: 18px; }
-      .cta-band { padding: 36px 22px; }
+    @media (max-width: 900px) {
+      .nav-links { display: none; }
+      .why-grid { grid-template-columns: 1fr; gap: 36px; }
+      .why-left h2, .why-left p { max-width: 640px; }
+      .sc-grid { grid-template-columns: 1fr; gap: 40px; }
+      .sc-item:nth-child(2) { margin-top: 0; }
+      .qs-controls { flex-direction: column; align-items: flex-start; gap: 16px; }
+    }
+    @media (max-width: 767px) {
+      html { scroll-padding-top: 72px; }
+      .wrap { padding: 0 16px; }
+      .section { padding: 48px 0; }
+      .topbar-inner { height: 58px; gap: 10px; }
+      .brand { font-size: 16px; gap: 8px; }
+      .brand img { width: 26px; height: 26px; }
+      .btn-gh { padding: 0 10px; }
+      .btn-gh .gh-txt { display: none; }
+      h1 { font-size: 36px; line-height: 44px; letter-spacing: -0.02em; }
+      h2 { font-size: 27px; line-height: 36px; }
+      html[lang="zh-CN"] h1 { font-size: 33px; line-height: 44px; letter-spacing: 0.02em; }
+      html[lang="zh-CN"] h2 { font-size: 26px; line-height: 36px; }
+      .hero { padding: 44px 0 48px; }
+      .hero-sub { font-size: 16px; line-height: 26px; margin-top: 18px; }
+      .hero-sub .br-desktop { display: none; }
+      .br-mobile { display: block; }
+      .hero-note .hn-part { display: block; }
+      .hero-note .hn-sep { display: none; }
+      .vd-json { font-size: 11.5px; }
+      .vd-gutter { font-size: 11.5px; }
+      .hero-cta { margin-top: 26px; gap: 10px; }
+      .hero-cta .btn { width: 100%; max-width: 320px; }
+      .hero-note { font-size: 12.5px; line-height: 19px; }
+      .hero-stage { margin-top: 36px; }
+      .window { border-radius: 11px; }
+      .window-bar { height: 34px; padding: 0 10px; }
+      .window-bar-right { display: none; }
+      .url-pill { font-size: 11px; max-width: 100%; margin: 0 auto; }
+      .hero-floats { grid-template-columns: 1fr; gap: 10px; margin-top: 14px; }
+      .sec-head { margin-bottom: 24px; }
+      .sec-sub { font-size: 15px; line-height: 24px; }
+      .demo-top { margin-bottom: 20px; gap: 16px; }
+      .seg { width: 100%; display: flex; flex-wrap: wrap; }
+      .seg button { flex: 1 1 auto; text-align: center; padding: 7px 10px; font-size: 13px; }
+      .demo-top .seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .demo-top .seg button { width: 100%; }
+      .app-toolbar { padding: 12px 14px; gap: 10px; }
+      .app-summary { font-size: 12px; }
+      .app-actions { width: 100%; }
+      .app-actions .btn-sm { flex: 1; }
+      .hint-bar { padding: 10px 14px; font-size: 12.5px; }
+      .bento { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+      .b-span7, .b-span5, .b-span4, .bento-card:last-child { grid-column: span 1; }
+      .bento-card { padding: 20px; border-radius: 14px; }
+      .wf-grid { gap: 16px; }
+      #stepsRow { gap: 8px; }
+      .step-box { padding: 11px 12px; gap: 10px; }
+      .step-desc { font-size: 12.5px; }
+      #stepCodeBody { min-height: 0; }
+      pre.code-body { font-size: 12px; padding: 14px; line-height: 1.65; }
+      .code-label { font-size: 11px; }
+      .arch-cap { flex-direction: column; align-items: flex-start; gap: 2px; }
+      .arch-figure { margin-top: 32px; }
+      .qs-panel { padding: 24px 18px; border-radius: 16px; }
+      .qs-controls { margin-bottom: 24px; padding-bottom: 20px; gap: 14px; }
+      .qs-control { width: 100%; flex-direction: column; align-items: flex-start; gap: 8px; }
+      .qs-control .seg { width: 100%; }
+      .qs-links { gap: 12px; }
+      .faq-a { padding-right: 8px; }
+      details.faq summary { font-size: 15.5px; padding: 18px 0; }
+      .cta-band { padding: 0 0 48px; }
+      .cta-card { padding: 32px 24px; border-radius: 16px; gap: 24px; }
+      .cta-copy h2 { font-size: 25px; line-height: 33px; }
+      .cta-actions { width: 100%; }
+      .cta-actions .btn { width: 100%; }
+      .modal-backdrop { padding: 16px; }
+      .modal-close { top: -14px; right: -10px; }
+      #modalContent img { width: 92vw !important; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition-duration: 0.001ms !important; animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; }
     }
   </style>
 </head>
-<body>
-
-<header class="topbar">
-  <div class="container topbar-inner">
-    <a href="#" class="brand">
-      <img src="./assets/logo.svg" alt="TraceGate" />
-      <span>TraceGate</span>
-    </a>
-    <nav class="nav-links">
-      <a href="#demo" data-i18n="nav.demo">互动演示</a>
-      <a href="#features" data-i18n="nav.features">核心特性</a>
-      <a href="#workflow" data-i18n="nav.workflow">工作流</a>
-      <a href="#quickstart" data-i18n="nav.quickstart">快速开始</a>
-      <a href="#faq" data-i18n="nav.faq">常见问题</a>
-    </nav>
-    <div class="nav-actions">
-      <button class="lang-btn" id="langBtn" type="button" aria-label="Switch language">English</button>
-      <a class="btn btn-dark btn-sm" href="https://github.com/CarlOpenLab/TraceGate" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.09 3.29 9.4 7.86 10.92.58.11.79-.25.79-.56v-2c-3.2.7-3.87-1.54-3.87-1.54-.53-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.24 2.76.12 3.05.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.38-5.26 5.67.41.35.78 1.05.78 2.12v3.14c0 .31.2.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
-        GitHub
+<body id="top">
+  <header class="topbar" id="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#top">
+        <img src="./assets/logo.svg" alt="TraceGate logo" width="28" height="28" />
+        <span>TraceGate</span>
       </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="#demo" data-i18n="nav.demo">在线演示</a>
+        <a href="#features" data-i18n="nav.features">核心特性</a>
+        <a href="#workflow" data-i18n="nav.workflow">工作流</a>
+        <a href="#faq" data-i18n="nav.faq">常见问题</a>
+      </nav>
+      <div class="top-actions">
+        <button type="button" id="langBtn" class="lang-btn">English</button>
+        <a class="btn-gh" href="https://github.com/CarlOpenLab/TraceGate" target="_blank" rel="noopener" aria-label="GitHub repository">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.53 2.87 8.37 6.84 9.73.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.9 1.57 2.35 1.12 2.92.85.09-.66.35-1.12.63-1.38-2.22-.26-4.56-1.14-4.56-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.38 9.38 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.93-2.34 4.8-4.57 5.05.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.81 0 .27.18.59.69.49A10.26 10.26 0 0 0 22 12.26C22 6.58 17.52 2 12 2Z"/></svg>
+          <span class="gh-txt">GitHub</span>
+        </a>
+      </div>
     </div>
-  </div>
-</header>
+  </header>
 
-<section class="hero">
-  <div class="container hero-grid">
-    <div>
-      <div class="eyebrow"><span class="dot"></span><span data-i18n="hero.eyebrow">Human-in-the-loop · Midscene × MCP × ACP</span></div>
-      <h1 data-i18n="hero.title">AI 跑腿操作取证，<br /><span class="grad">人来拍板验收。</span></h1>
-      <p class="hero-sub" data-i18n="hero.sub">TraceGate 把需求拆成一条条可执行的验收项，用 Midscene 驱动浏览器执行并留下独立截图与录屏；你在验收看板上对照设计稿逐条通过或驳回，AI 改完代码再定向重跑被驳回项。</p>
-      <div class="hero-ctas">
-        <a href="#quickstart" class="btn btn-primary" data-i18n="hero.cta1">5 分钟跑起来 →</a>
-        <a href="#demo" class="btn btn-outline" data-i18n="hero.cta2">先点一下互动看板</a>
-      </div>
-      <div class="hero-badges">
-        <span>✓ <span data-i18n="hero.b1">OpenAI 兼容模型直连</span></span>
-        <span>✓ <span data-i18n="hero.b2">ACP Agent 本地大脑</span></span>
-        <span>✓ <span data-i18n="hero.b3">8 个 MCP 闭环工具</span></span>
-        <span>✓ <span data-i18n="hero.b4">复用本地登录态</span></span>
-      </div>
-    </div>
-    <div>
-      <div class="window">
-        <div class="window-bar">
-          <span class="w-dot r"></span><span class="w-dot y"></span><span class="w-dot g"></span>
-          <span class="w-url">http://127.0.0.1:4310/?review=...</span>
+  <main>
+    <!-- HERO -->
+    <section class="hero">
+      <div class="wrap">
+        <div class="hero-copy">
+          <h1 data-i18n="hero.title">AI 改完界面，<br />看过<span class="mark-red">证据</span>再合并</h1>
+          <p class="hero-sub" data-i18n="hero.sub">TraceGate 用 Midscene 驱动真实浏览器，把你列的需求逐条点一遍，留下截图和录屏。<br class="br-desktop" />你在看板上对照设计稿验收：不满意的写句批注，AI 改完代码只重跑那几条。</p>
+          <div class="hero-cta">
+            <a class="btn btn-ink" href="#quickstart" data-i18n="hero.cta1">5 分钟本地跑起来</a>
+            <a class="btn btn-outline" href="#demo" data-i18n="hero.cta2">先试互动看板</a>
+          </div>
+          <p class="hero-note"><span class="hn-part" data-i18n="hero.note1">本地运行，截图与录屏保存在你自己的机器上</span><span class="hn-sep" aria-hidden="true"> · </span><span class="hn-part" data-i18n="hero.note2">支持 OpenAI 兼容接口与本地 ACP Agent</span></p>
         </div>
-        <div class="zoomable" data-lightbox="./assets/board.png">
-          <img src="./assets/board.png" alt="TraceGate Acceptance Board" />
-          <span class="shot-overlay" data-i18n="hero.shotTip">🔍 点击放大看真实看板</span>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
 
-<section class="block" id="demo" style="padding-top: 24px;">
-  <div class="container">
-    <div class="sec-head">
-      <div class="sec-kicker">Interactive Preview</div>
-      <h2 class="sec-title" data-i18n="demo.title">亲眼看看：AI 断言过了，人照样可以驳回</h2>
-      <p class="sec-desc" data-i18n="demo.desc">下面是一个内嵌的可交互演示（无需安装任何东西）。试着在输入框写句话再点「驳回」，然后点右上角「重跑已驳回项」体验完整闭环。</p>
-    </div>
-
-    <div class="pg-tabs" role="tablist">
-      <button class="pg-tab active" data-pg="interactive" type="button" data-i18n="demo.tab1">🎮 互动体验看板</button>
-      <button class="pg-tab" data-pg="shotBoard" type="button" data-i18n="demo.tab2">🖼 完整看板实拍</button>
-      <button class="pg-tab" data-pg="shotForm" type="button" data-i18n="demo.tab3">📝 发起评审表单</button>
-      <button class="pg-tab" data-pg="shotConfig" type="button" data-i18n="demo.tab4">⚙ 模型配置页</button>
-    </div>
-
-    <div class="pg-panel active" id="pg-interactive">
-      <div class="board-mock">
-        <div class="mock-top">
-          <div>
-            <div class="mock-title">
-              <span data-i18n="demo.mockName">通知开关与计数器改版验收</span>
-              <span class="status-pill st-bad" id="mockStatusPill">changes_requested</span>
+        <div class="hero-stage">
+          <div class="window hero-window">
+            <div class="window-bar">
+              <span class="window-bar-left" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="8" y1="4" x2="8" y2="9"/></svg>
+              </span>
+              <span class="url-pill">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                <span>127.0.0.1:4310/review/demo-notify-counter</span>
+              </span>
+              <span class="window-bar-right" data-i18n="hero.shotTip">点击图片放大</span>
             </div>
-            <div class="mock-sub" id="mockSummary">已通过 1/3 · 驳回 1 · 待确认 1</div>
+            <div class="hero-shot">
+              <img class="zoomable" src="./assets/card-rejected.png" data-zoom="./assets/card-rejected.png" alt="TraceGate acceptance card showing an AI pass badge alongside a human rejected verdict" />
+            </div>
           </div>
-          <div class="mock-actions">
-            <button class="btn btn-primary btn-sm" id="mockRerunBtn" type="button">重跑已驳回项 (1)</button>
-            <button class="btn btn-outline btn-sm" id="mockResetBtn" type="button" data-i18n="demo.reset">重置演示</button>
-          </div>
-        </div>
-        <div class="mini-grid" id="mockCards"></div>
-        <div class="hint-strip" id="mockHint" data-i18n="demo.hintDefault">💡 提示：点卡片上的「通过」或「驳回」（可先在输入框写评论），观察顶部状态流转；点「▶ 播放录屏」可查看真实录制的 webm 视频。</div>
-      </div>
-    </div>
 
-    <div class="pg-panel" id="pg-shotBoard">
-      <div class="window">
-        <div class="window-bar"><span class="w-dot r"></span><span class="w-dot y"></span><span class="w-dot g"></span><span class="w-url">http://127.0.0.1:4310/</span></div>
-        <div class="zoomable" data-lightbox="./assets/board.png">
-          <img src="./assets/board.png" alt="TraceGate Board Screenshot" loading="lazy" />
-        </div>
-      </div>
-    </div>
-    <div class="pg-panel" id="pg-shotForm">
-      <div class="window">
-        <div class="window-bar"><span class="w-dot r"></span><span class="w-dot y"></span><span class="w-dot g"></span><span class="w-url">http://127.0.0.1:4310/ · Create Review</span></div>
-        <div class="zoomable" data-lightbox="./assets/create-review.png">
-          <img src="./assets/create-review.png" alt="Create Review Form" loading="lazy" />
-        </div>
-      </div>
-    </div>
-    <div class="pg-panel" id="pg-shotConfig">
-      <div class="window">
-        <div class="window-bar"><span class="w-dot r"></span><span class="w-dot y"></span><span class="w-dot g"></span><span class="w-url">http://127.0.0.1:4310/ · Model Config</span></div>
-        <div class="zoomable" data-lightbox="./assets/config.png">
-          <img src="./assets/config.png" alt="Model Config Page" loading="lazy" />
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="block" style="background: #fff; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);">
-  <div class="container">
-    <div class="sec-head" style="margin-bottom: 40px;">
-      <div class="sec-kicker">Why TraceGate</div>
-      <h2 class="sec-title" data-i18n="why.title">“模型说测过了”，离“你敢合并上线”还差一步</h2>
-    </div>
-    <div class="contrast-grid">
-      <div class="contrast-card bad">
-        <h3>✕ <span data-i18n="why.badTitle">只靠脚本断言 / 模型自评</span></h3>
-        <ul>
-          <li data-i18n="why.b1">DOM 断言只能判断文字对不对，看不出颜色偏差、遮挡或样式走样</li>
-          <li data-i18n="why.b2">纯录屏工具录一大段视频，评审者得从头拖到尾找关键点</li>
-          <li data-i18n="why.b3">AI 视觉断言偶尔会误判通过，无法为「交互手感与还原度」负责</li>
-          <li data-i18n="why.b4">出了问题重跑整套测试，反馈链路冗长</li>
-        </ul>
-      </div>
-      <div class="contrast-card good">
-        <h3>✓ <span data-i18n="why.goodTitle">TraceGate 逐需求人机共签</span></h3>
-        <ul>
-          <li data-i18n="why.g1">每条需求独立截图 + 录屏，同屏对照设计稿或修复前截图</li>
-          <li data-i18n="why.g2">AI 断言作为徽标参考，最终通过与否由人说了算</li>
-          <li data-i18n="why.g3">写句评语即可驳回，AI Agent 通过 MCP 读取评论自动改代码</li>
-          <li data-i18n="why.g4">只重跑被驳回的那几条，历史轮次自动归档，全部通过才闭环</li>
-        </ul>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="block" id="features">
-  <div class="container">
-    <div class="sec-head">
-      <div class="sec-kicker">Features</div>
-      <h2 class="sec-title" data-i18n="feat.title">为「AI 写代码、人来验收」而设计</h2>
-      <p class="sec-desc" data-i18n="feat.desc">不止是一个截图脚本，而是一套完整的本地验收工作台。</p>
-    </div>
-    <div class="feat-grid">
-      <div class="feat-card">
-        <div class="feat-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></div>
-        <h3 data-i18n="feat.f1t">逐需求独立证据链</h3>
-        <p data-i18n="feat.f1d">一次提交 1～100 条需求，串行队列逐条执行。每条新开页面，独立输出截图、录屏和 Midscene 回放报告。</p>
-      </div>
-      <div class="feat-card">
-        <div class="feat-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></svg></div>
-        <h3 data-i18n="feat.f2t">三栏并排视觉对照</h3>
-        <p data-i18n="feat.f2d">支持 referenceImage（设计稿）与 beforeImage（修复前）同屏对比，实现改没改到位一眼看清。</p>
-      </div>
-      <div class="feat-card">
-        <div class="feat-icon" style="background:#ecfdf5;color:#16a34a"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div>
-        <h3 data-i18n="feat.f3t">人机结论解耦</h3>
-        <p data-i18n="feat.f3d">区分采集状态 status、AI 参考断言 autoCheck 与人工结论 verdict，内置 unverified 提醒，AI 误判不会悄悄放行。</p>
-      </div>
-      <div class="feat-card">
-        <div class="feat-icon" style="background:#f5f3ff;color:#7c3aed"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-2.24"/><path d="M3 4v5h5"/></svg></div>
-        <h3 data-i18n="feat.f4t">定向重跑 · 历史留痕</h3>
-        <p data-i18n="feat.f4d">只重跑被驳回项或指定 ids，轮次 v1→v2 递增，旧证据记录进 manifest 的 history 字段，评论保留，并发写不丢数据。</p>
-      </div>
-      <div class="feat-card">
-        <div class="feat-icon" style="background:#fff7ed;color:#ea580c"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 21v3M15 21v3M1 9h3M1 15h3M20 9h3M20 15h3"/></svg></div>
-        <h3 data-i18n="feat.f5t">两种大脑随意切换</h3>
-        <p data-i18n="feat.f5d">默认 openai-compatible 直连视觉模型；也可切到 ACP 模式借用 CodeBuddy、OpenCode、Claude Code、Codex 当大脑。</p>
-      </div>
-      <div class="feat-card">
-        <div class="feat-icon" style="background:#f0fdfa;color:#0d9488"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg></div>
-        <h3 data-i18n="feat.f6t">MCP 原生闭环 · 免运维</h3>
-        <p data-i18n="feat.f6d">内置 8 个 MCP 工具，AI Agent 可自行创建看板、等待人审、读取评论并重跑。CLI/MCP 会自动拉起本地服务。</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="block" id="workflow" style="background:#fff;border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
-  <div class="container">
-    <div class="sec-head">
-      <div class="sec-kicker">Workflow</div>
-      <h2 class="sec-title" data-i18n="wf.title">四步闭环，越改越快、越验越准</h2>
-      <p class="sec-desc" data-i18n="wf.desc">点击下面任意一步，看看背后对应的工具与 API 调用。</p>
-    </div>
-    <div class="steps-row" id="stepsRow">
-      <div class="step-box active" data-step="0">
-        <div class="step-num">1</div>
-        <h3 data-i18n="wf.s1t">提交需求列表</h3>
-        <p data-i18n="wf.s1p">把改动拆成 requirements[]，提交后立即拿到 reviewUrl</p>
-      </div>
-      <div class="step-box" data-step="1">
-        <div class="step-num">2</div>
-        <h3 data-i18n="wf.s2t">后台串行取证</h3>
-        <p data-i18n="wf.s2p">Midscene 驱动 Chromium 执行 act + assert 并录屏截图</p>
-      </div>
-      <div class="step-box" data-step="2">
-        <div class="step-num">3</div>
-        <h3 data-i18n="wf.s3t">人工看板验收</h3>
-        <p data-i18n="wf.s3p">并排核对参考稿与实拍，点通过、驳回或写评论</p>
-      </div>
-      <div class="step-box" data-step="3">
-        <div class="step-num">4</div>
-        <h3 data-i18n="wf.s4t">修复并重跑</h3>
-        <p data-i18n="wf.s4p">只重跑驳回项，round +1，直到全部 approved</p>
-      </div>
-    </div>
-    <div class="step-detail">
-      <div class="code-head">
-        <span id="stepCodeLabel">MCP · create_acceptance_review</span>
-        <button class="copy-btn" id="stepCopyBtn" type="button">复制 Copy</button>
-      </div>
-      <pre><code id="stepCodeBody"></code></pre>
-    </div>
-    <div class="arch-wrap" id="archWrap">
-      <img id="archImg" src="./assets/architecture.svg" alt="TraceGate Architecture" />
-    </div>
-  </div>
-</section>
-
-<section class="block">
-  <div class="container">
-    <div class="sec-head">
-      <div class="sec-kicker">Evidence Details</div>
-      <h2 class="sec-title" data-i18n="sc.title">证据卡片，为「一眼做判断」而生</h2>
-    </div>
-    <div class="showcase-grid">
-      <div class="show-card">
-        <div class="zoomable" data-lightbox="./assets/card-compare.png">
-          <img src="./assets/card-compare.png" alt="Design vs Built comparison" style="border-bottom:1px solid var(--border)" loading="lazy" />
-        </div>
-        <div class="show-card-body">
-          <h3 data-i18n="sc.c1t">设计稿 + 实现截图 + 录屏</h3>
-          <p data-i18n="sc.c1p">左边放参考设计，中间是 Built 实拍截图，右边是可直接播放的操作录屏。来源 URL、视口、采集时间与轮次全部留痕。</p>
-        </div>
-      </div>
-      <div class="show-card">
-        <div class="zoomable" data-lightbox="./assets/card-rejected.png">
-          <img src="./assets/card-rejected.png" alt="Before vs Built and Rejected" style="border-bottom:1px solid var(--border)" loading="lazy" />
-        </div>
-        <div class="show-card-body">
-          <h3 data-i18n="sc.c2t">AI 通过 ≠ 放行：驳回意见直接回流给 AI</h3>
-          <p data-i18n="sc.c2p">Before 与 Built 对照验证 Bug 是否修复。右上角绿标「AI 断言通过」而人工结论是「已驳回」——这正是 TraceGate 的核心价值。</p>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="block" id="quickstart" style="padding-top: 24px;">
-  <div class="container">
-    <div class="sec-head">
-      <div class="sec-kicker">Quick Start</div>
-      <h2 class="sec-title" data-i18n="qs.title">5 分钟在你的项目上跑通验收闭环</h2>
-      <p class="sec-desc"><code>git clone</code> → npm install → <code>npx playwright install chromium</code> → 配模型 → 打开看板</p>
-    </div>
-
-    <div class="qs-card">
-      <div class="qs-top">
-        <div>
-          <div class="seg-label" data-i18n="qs.step1">第 1 步：选择模型大脑</div>
-          <div class="seg" id="providerSeg">
-            <button class="active" data-provider="openai" type="button">OpenAI-compatible</button>
-            <button data-provider="acp" type="button" data-i18n="qs.segAcp">ACP Agent（本地 CLI）</button>
-          </div>
-        </div>
-        <div>
-          <div class="seg-label" data-i18n="qs.step2">第 2 步：选择使用方式</div>
-          <div class="seg" id="modeSeg">
-            <button class="active" data-mode="web" type="button" data-i18n="qs.modeWeb">Web 界面</button>
-            <button data-mode="cli" type="button">CLI</button>
-            <button data-mode="mcp" type="button" data-i18n="qs.modeMcp">MCP（AI 编程助手）</button>
+          <div class="hero-floats">
+            <div class="float-card float-comment">
+              <div class="fc-head">
+                <span class="avatar" id="heroAvatar" aria-hidden="true">兰</span>
+                <span class="fc-author" data-i18n="hero.fcAuthor">评审人</span>
+                <span class="fc-time" data-i18n="hero.fcTime">刚刚</span>
+              </div>
+              <p class="fc-text" data-i18n="hero.fcText">数值已经是 2 了（AI 断言也过了），但第二次点击<span style="white-space:nowrap">没有按钮按下反馈</span>，<span style="white-space:nowrap">补上 :active 样式后重跑这一项。</span></p>
+              <div class="fc-foot"><span class="dot"></span><span data-i18n="hero.fcFoot">已驳回 · 这条意见会交给 AI 修改</span></div>
+            </div>
+            <div class="float-card float-verdict">
+              <div class="fc-pair">
+                <div class="fc-pair-row">
+                  <span class="fc-pair-label">autoCheck</span>
+                  <span class="badge-mini bm-green" data-i18n="ui.aiPass">AI 断言通过</span>
+                </div>
+                <div class="fc-pair-row">
+                  <span class="fc-pair-label">verdict</span>
+                  <span class="badge-mini bm-red" data-i18n="ui.vRejected">已驳回</span>
+                </div>
+              </div>
+              <p class="fc-caption" data-i18n="hero.fcCaption">最终结论以人的签字为准，写入 manifest.json</p>
+            </div>
           </div>
         </div>
       </div>
-      <div class="qs-body">
-        <div class="qs-notes">
-          <div class="req-chips">
-            <span class="chip">Node ^20.19 / ^22.12 / &gt;=24</span>
-            <span class="chip">Playwright Chromium</span>
-            <span class="chip">Midscene ^1.21</span>
+    </section>
+
+    <!-- INTERACTIVE DEMO -->
+    <section class="section band-soft" id="demo">
+      <div class="wrap">
+        <div class="demo-top">
+          <div>
+            <h2 data-i18n="demo.title">不用装环境，在这里点一遍</h2>
+            <p class="sec-sub" data-i18n="demo.desc">下面是一个可以直接操作的迷你看板。试着写句意见点驳回，再点重跑已驳回项，看看状态、轮次和证据会发生什么变化。</p>
           </div>
-          <h3 id="qsTitle">在网页里配好模型，点「填入示例」</h3>
-          <ul id="qsBullets"></ul>
-          <div class="doc-links">
-            <a class="btn btn-primary btn-sm" href="https://github.com/CarlOpenLab/TraceGate" target="_blank" rel="noopener" data-i18n="qs.repoBtn">前往 GitHub 仓库 ↗</a>
-            <a class="btn btn-outline btn-sm" id="readmeLink" href="https://github.com/CarlOpenLab/TraceGate/blob/main/README.md" target="_blank" rel="noopener" data-i18n="qs.docBtn">阅读完整中文 README</a>
+          <div class="seg" role="tablist" aria-label="Demo views">
+            <button type="button" class="pg-tab active" data-pg="interactive" role="tab" aria-selected="true" data-i18n="demo.tab1">互动看板</button>
+            <button type="button" class="pg-tab" data-pg="shotBoard" role="tab" aria-selected="false" data-i18n="demo.tab2">完整看板实拍</button>
+            <button type="button" class="pg-tab" data-pg="shotForm" role="tab" aria-selected="false" data-i18n="demo.tab3">发起评审表单</button>
+            <button type="button" class="pg-tab" data-pg="shotConfig" role="tab" aria-selected="false" data-i18n="demo.tab4">模型配置页</button>
           </div>
         </div>
-        <div class="code-win">
-          <div class="code-head">
-            <span id="codeLabel">bash · terminal</span>
-            <button class="copy-btn" id="copyBtn" type="button">复制 Copy</button>
+
+        <div class="pg-panel active" id="pg-interactive">
+          <div class="app-shell">
+            <div class="app-toolbar">
+              <div class="app-status-left">
+                <span id="mockStatusPill" class="status-pill st-bad">changes_requested</span>
+                <span id="mockSummary" class="app-summary">approved 1/3 · rejected 1 · pending 1</span>
+              </div>
+              <div class="app-actions">
+                <button type="button" id="mockResetBtn" class="btn-sm" data-i18n="demo.reset">重置演示</button>
+                <button type="button" id="mockRerunBtn" class="btn-sm primary">重跑已驳回项 (1)</button>
+              </div>
+            </div>
+            <div id="mockHintBar" class="hint-bar hint-st-bad">
+              <span class="dot"></span>
+              <span id="mockHint" data-i18n="demo.hintDefault">点卡片上的通过或驳回（可先在输入框写评论），观察顶部状态流转；点播放录屏可查看真实录制的 WebM 视频。</span>
+            </div>
+            <div id="mockCards" class="mock-grid"></div>
           </div>
-          <pre><code id="codeBody"></code></pre>
+        </div>
+
+        <div class="pg-panel" id="pg-shotBoard">
+          <div class="shot-frame">
+            <div class="window">
+              <div class="window-bar"><span class="url-pill">127.0.0.1:4310/review/demo-notify-counter</span><span class="window-bar-right">board.png</span></div>
+              <img class="zoomable" src="./assets/board.png" data-zoom="./assets/board.png" alt="TraceGate full review board screenshot" style="width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top" />
+            </div>
+            <p class="shot-caption" data-i18n="demo.capBoard">完整验收看板：顶栏汇总状态与操作按钮，下方按需求列出每条证据卡片。</p>
+          </div>
+        </div>
+
+        <div class="pg-panel" id="pg-shotForm">
+          <div class="shot-frame">
+            <div class="window">
+              <div class="window-bar"><span class="url-pill">127.0.0.1:4310 · create</span><span class="window-bar-right">create-review.png</span></div>
+              <img class="zoomable" src="./assets/create-review.png" data-zoom="./assets/create-review.png" alt="TraceGate create review form screenshot" style="width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top" />
+            </div>
+            <p class="shot-caption" data-i18n="demo.capForm">发起评审表单：支持填写参考设计图、修复前截图与单条验收要求，也可以一键填入内置演示。</p>
+          </div>
+        </div>
+
+        <div class="pg-panel" id="pg-shotConfig">
+          <div class="shot-frame">
+            <div class="window">
+              <div class="window-bar"><span class="url-pill">127.0.0.1:4310 · config</span><span class="window-bar-right">config.png</span></div>
+              <img class="zoomable" src="./assets/config.png" data-zoom="./assets/config.png" alt="TraceGate model configuration page screenshot" style="width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top" />
+            </div>
+            <p class="shot-caption" data-i18n="demo.capConfig">模型配置页：在 openai-compatible 与本地 ACP Agent 之间随时切换，保存后写入本地配置文件。</p>
+          </div>
         </div>
       </div>
-    </div>
-  </div>
-</section>
+    </section>
 
-<section class="block" id="faq" style="padding-top: 20px;">
-  <div class="container">
-    <div class="sec-head">
-      <div class="sec-kicker">FAQ</div>
-      <h2 class="sec-title" data-i18n="faq.title">常见问题</h2>
-    </div>
-    <div class="faq-list">
-      <details class="faq" open>
-        <summary data-i18n="faq.q1">默认报 openai-compatible 未配置怎么办？</summary>
-        <p data-i18n="faq.a1">默认 provider 是 openai-compatible。请先在网页「模型配置」里填好 Base URL、API Key、Model Name 和 Model Family（用于 Midscene 坐标解析），或切到 ACP 模式使用本地 Agent（如 CodeBuddy）。</p>
-      </details>
-      <details class="faq">
-        <summary data-i18n="faq.q2">为什么需求是串行执行而不是并发跑？</summary>
-        <p data-i18n="faq.a2">所有录制共用一个持久化浏览器 Profile（data/browser-profile）来复用登录 Cookie。Chromium 会锁定 profile 目录，因此服务端用队列把批次串行执行。需要登录时，先运行 npm run login -- &lt;url&gt;，完成登录后关闭浏览器窗口即可。</p>
-      </details>
-      <details class="faq">
-        <summary data-i18n="faq.q3">referenceImage / beforeImage 会发给 AI 吗？</summary>
-        <p data-i18n="faq.a3">不会。它们专门用于人在看板上并排对照，本地路径会自动复制进记录目录，支持 png/jpg/webp/gif、http(s) URL 与 data URL。模型只看实时页面截图和 prompt / acceptance 文字。</p>
-      </details>
-      <details class="faq">
-        <summary data-i18n="faq.q4">Windows 下 MCP 启动 npx 失败怎么办？</summary>
-        <p data-i18n="faq.a4">部分 MCP 客户端在 Windows 上不能不带 shell 直接 spawn "npx"。把配置里的 command 改成 "npx.cmd" 即可（并确保 cwd 指向 TraceGate 根目录）。CLI 和 MCP 在本地服务未运行时会自动拉起服务。</p>
-      </details>
-    </div>
-  </div>
-</section>
+    <!-- WHY -->
+    <section class="section" id="why">
+      <div class="wrap why-grid">
+        <div class="why-left">
+          <h2 data-i18n="why.title">AI 说测过了，<br />为什么还不能直接合并</h2>
+          <p data-i18n="why.p1">视觉断言擅长确认一个元素在不在、文字对不对，但按钮按下去有没有反馈、动效顺不顺、样式和稿子差几个像素，最后还是得人看一眼。</p>
+          <p data-i18n="why.p2">TraceGate 把跑流程和做判断拆成两件事：模型负责操作浏览器、留下完整证据；放不放行，永远由人决定。</p>
+          <a class="why-link" href="#workflow" data-i18n="why.link">看看它怎么和编程助手配合 →</a>
+        </div>
+        <div class="why-list">
+          <div class="why-item">
+            <div class="why-chips">
+              <span class="badge-mini bm-green">autoCheck: passed</span>
+              <span class="badge-mini bm-red">verdict: rejected</span>
+            </div>
+            <h3 data-i18n="why.g1t">AI 断言只是参考，不是放行许可</h3>
+            <p data-i18n="why.g1p">采集状态、AI 断言和人工结论分开记录。只要还有条目待确认或被驳回，整单就不会变成 approved，杜绝模型自评放水。</p>
+          </div>
+          <div class="why-item">
+            <div class="why-chips">
+              <code class="inline-code">wait_for_acceptance_review</code>
+              <code class="inline-code">comments[]</code>
+            </div>
+            <h3 data-i18n="why.g2t">你写的批注，直接变成 AI 的修改依据</h3>
+            <p data-i18n="why.g2p">评论存进 manifest.json。通过 MCP 接入后，编程助手会阻塞等人审结束、读到你的原话再改代码，不用你手动复制粘贴报错。</p>
+          </div>
+          <div class="why-item">
+            <div class="why-chips">
+              <span class="badge-mini bm-red">rejected → r2</span>
+              <span class="badge-mini bm-green">approved → keep r1</span>
+            </div>
+            <h3 data-i18n="why.g3t">没过哪条就只重跑哪条</h3>
+            <p data-i18n="why.g3p">重跑默认只针对被驳回的需求，通过的条目不动。上一轮截图与录屏自动归档进 history，改没改到位随时可以对比。</p>
+          </div>
+        </div>
+      </div>
+    </section>
 
-<section class="block" style="padding-top: 20px;">
-  <div class="container">
-    <div class="cta-band">
-      <h2 data-i18n="cta.title">让每一次 AI 改动，都有图有真相地交付</h2>
-      <p data-i18n="cta.desc">本地运行、模型与 Agent 解耦、原生 MCP 闭环。现在就把 TraceGate 接进你的研发流程。</p>
-      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
-        <a href="https://github.com/CarlOpenLab/TraceGate" target="_blank" rel="noopener" class="btn btn-primary">⭐ Star on GitHub</a>
-        <a id="ctaReadmeLink" href="https://github.com/CarlOpenLab/TraceGate/blob/main/README.md" target="_blank" rel="noopener" class="btn btn-outline" data-i18n="cta.readme">阅读使用文档</a>
+    <!-- FEATURES BENTO -->
+    <section class="section" id="features" style="padding-top: 0;">
+      <div class="wrap">
+        <div class="feat-head">
+          <h2 data-i18n="feat.title">为逐条验收打磨的细节</h2>
+          <p class="sec-sub" data-i18n="feat.sub">每个小组件都能直接上手玩，行为与真实看板一致。</p>
+        </div>
+
+        <div class="bento">
+          <!-- F1: Before / After slider -->
+          <article class="bento-card b-span7">
+            <h3 data-i18n="feat.f1t">改动前后，拖动分割线对比</h3>
+            <p class="b-desc" data-i18n="feat.f1d">看板里支持参考设计、修复前和实拍三栏并排。拖动分割线，看点击按钮前后的页面变化。</p>
+            <div class="b-visual">
+              <div class="ba-wrap" id="baWrap">
+                <div class="ba-after">
+                  <img src="./assets/evidence-built-modal.png" alt="After clicking open modal: confirm dialog shown" />
+                </div>
+                <div class="ba-before">
+                  <img src="./assets/evidence-before-counter.png" alt="Before clicking: page initial state" />
+                </div>
+                <span class="ba-tag ba-tag-l" data-i18n="feat.baLeft">操作前</span>
+                <span class="ba-tag ba-tag-r" data-i18n="feat.baRight">已弹窗 Built</span>
+                <div class="ba-line" aria-hidden="true">
+                  <div class="ba-handle">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg>
+                  </div>
+                </div>
+                <input type="range" id="baRange" class="ba-range" min="0" max="100" value="32" aria-label="Before and after comparison slider" />
+              </div>
+              <div class="ba-foot">
+                <span data-i18n="feat.baHint">左右拖动或使用方向键对比</span>
+                <span class="mono">1280 × 720 · PNG</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- F2: Decoupled verdict mini lab -->
+          <article class="bento-card b-span5">
+            <h3 data-i18n="feat.f2t">AI 结论和人工结论分开记</h3>
+            <p class="b-desc" data-i18n="feat.f2d">点下面的按钮切换人工结论，注意 autoCheck 始终不变，而 verdict 与整单状态随之变化。</p>
+            <div class="b-visual vd-box">
+              <div class="vd-seg" role="group" aria-label="Human verdict">
+                <button type="button" data-vd="pending">待确认</button>
+                <button type="button" data-vd="approved">已通过</button>
+                <button type="button" data-vd="rejected" class="active">已驳回</button>
+              </div>
+              <div class="vd-code-card">
+                <div class="vd-code-body">
+                  <div class="vd-gutter" aria-hidden="true">1<br />2<br />3<br />4<br />5<br />6</div>
+                  <pre class="vd-json"><code id="vdJsonCode"></code></pre>
+                </div>
+                <div class="vd-status"><span class="mono">manifest.json</span><span data-i18n="feat.vdFoot">人工结论写入，AI 不改写</span></div>
+              </div>
+            </div>
+          </article>
+
+          <!-- F3: Targeted rerun diagram -->
+          <article class="bento-card b-span4">
+            <h3 data-i18n="feat.f3t">只重跑没通过的条目</h3>
+            <p class="b-desc" data-i18n="feat.f3d">不用为了两条修改把整张看板重新录一遍，省时间也不打扰已通过的项。</p>
+            <div class="b-visual">
+              <div class="rerun-viz">
+                <div class="lane">
+                  <div class="lane-top"><code>REQ-01</code><span data-i18n="feat.laneKeep">跳过重跑</span></div>
+                  <div class="lane-flow">
+                    <span class="chip-sm cs-green" data-i18n="feat.laneOk1">已通过 · r1</span>
+                    <span class="lane-arrow" aria-hidden="true"></span>
+                    <span class="chip-sm cs-muted" data-i18n="feat.laneKeepR">保持原证据</span>
+                  </div>
+                </div>
+                <div class="lane">
+                  <div class="lane-top"><code>REQ-02</code><span data-i18n="feat.laneRerun">定向重录</span></div>
+                  <div class="lane-flow">
+                    <span class="chip-sm cs-red" data-i18n="feat.laneBad">已驳回 · r1</span>
+                    <span class="lane-arrow active" aria-hidden="true"></span>
+                    <span class="chip-sm cs-ink" data-i18n="feat.laneR2">r2 · 重录</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- F4: Pluggable brain toggle -->
+          <article class="bento-card b-span4">
+            <h3 data-i18n="feat.f4t">两种大脑随意切换</h3>
+            <p class="b-desc" data-i18n="feat.f4d">可以直连 OpenAI 兼容视觉接口，也可以走 ACP 借用本地已登录的 CodeBuddy、OpenCode、Claude Code 或 Codex。</p>
+            <div class="b-visual">
+              <div class="mp-box">
+                <div class="mp-seg" role="group" aria-label="Model provider preview">
+                  <button type="button" data-mp="openai" class="active" data-i18n="feat.mpOpenai">OpenAI 兼容</button>
+                  <button type="button" data-mp="acp" data-i18n="feat.mpAcp">ACP Agent</button>
+                </div>
+                <div class="mp-lines" id="mpLines"></div>
+              </div>
+            </div>
+          </article>
+
+          <!-- F5: MCP tools -->
+          <article class="bento-card b-span4">
+            <h3 data-i18n="feat.f5t">8 个 MCP 工具接住闭环</h3>
+            <p class="b-desc" data-i18n="feat.f5d">Agent 可以自己建看板、等人审、读评论并重跑。CLI 和 MCP 会自动拉起未启动的本地服务。</p>
+            <div class="b-visual">
+              <div class="tools-box">
+                <div class="tool-row"><code>create_acceptance_review</code><span data-i18n="feat.tool1">创建看板并立即返回 reviewUrl</span></div>
+                <div class="tool-row"><code>wait_for_acceptance_review</code><span data-i18n="feat.tool2">阻塞等待人工全部审完</span></div>
+                <div class="tool-row"><code>rerun_acceptance_review</code><span data-i18n="feat.tool3">只重跑驳回项或指定 ids</span></div>
+                <div class="tools-more">get_acceptance_review · list_agents<br />list_recordings · get_timeline · record_screen</div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- WORKFLOW -->
+    <section class="section band-soft" id="workflow">
+      <div class="wrap">
+        <div class="sec-head">
+          <h2 data-i18n="wf.title">四步走完一轮验收</h2>
+          <p class="sec-sub" data-i18n="wf.sub">点左侧任意一步，看背后对应的 MCP 工具、HTTP 接口与真实字段流转。</p>
+        </div>
+
+        <div class="wf-grid">
+          <div class="steps-col">
+            <div class="steps-col-label" data-i18n="wf.stepsHead">选择一步查看细节</div>
+            <div id="stepsRow">
+              <button type="button" class="step-box active" data-step="0" aria-pressed="true">
+                <span class="step-num">1</span>
+                <span><span class="step-title" data-i18n="wf.s1t">提交需求列表</span><br /><span class="step-desc" data-i18n="wf.s1p">一次传 1～100 条验收点，立刻拿到看板链接</span></span>
+              </button>
+              <button type="button" class="step-box" data-step="1" aria-pressed="false">
+                <span class="step-num">2</span>
+                <span><span class="step-title" data-i18n="wf.s2t">后台串行取证</span><br /><span class="step-desc" data-i18n="wf.s2p">Midscene 逐条驱动 Chromium，截图加录屏</span></span>
+              </button>
+              <button type="button" class="step-box" data-step="2" aria-pressed="false">
+                <span class="step-num">3</span>
+                <span><span class="step-title" data-i18n="wf.s3t">人工看板验收</span><br /><span class="step-desc" data-i18n="wf.s3p">对照参考稿逐条通过或驳回，写下原因</span></span>
+              </button>
+              <button type="button" class="step-box" data-step="3" aria-pressed="false">
+                <span class="step-num">4</span>
+                <span><span class="step-title" data-i18n="wf.s4t">修复并重跑</span><br /><span class="step-desc" data-i18n="wf.s4p">Agent 按批注改代码，只重跑被驳回项</span></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="code-panel">
+            <div class="code-head">
+              <span id="stepCodeLabel" class="code-label"></span>
+              <button type="button" id="stepCopyBtn" class="copy-btn">复制</button>
+            </div>
+            <pre id="stepCodeBody" class="code-body"><code></code></pre>
+          </div>
+        </div>
+
+        <div class="arch-figure">
+          <div class="arch-cap">
+            <h3 data-i18n="wf.archTitle">数据怎么流转，文件存在哪里</h3>
+            <span data-i18n="wf.archHint">点击图片放大查看</span>
+          </div>
+          <div id="archWrap" role="button" tabindex="0" aria-label="Architecture diagram">
+            <img id="archImg" src="./assets/architecture.svg" alt="TraceGate architecture and data flow diagram" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCENARIOS -->
+    <section class="section" id="scenarios">
+      <div class="wrap">
+        <div class="sec-head">
+          <h2 data-i18n="sc.title">真实看板里的两张卡片</h2>
+          <p class="sec-sub" data-i18n="sc.desc">以下都是本地实跑的截图，点击任意一张可以放大看全部细节。</p>
+        </div>
+        <div class="sc-grid">
+          <div class="sc-item">
+            <div class="window sc-frame" data-zoom="./assets/card-rejected.png">
+              <div class="window-bar"><span class="url-pill">/review/… · REQ-02</span><span class="window-bar-right" data-i18n="sc.zoom">点击放大</span></div>
+              <img src="./assets/card-rejected.png" alt="Rejected requirement card with AI pass badge" />
+            </div>
+            <div class="sc-cap">
+              <h3 data-i18n="sc.c1t">AI 说通过了，人照样驳回</h3>
+              <p data-i18n="sc.c1p">右上角绿标是 Midscene 的断言结果；红色的已驳回来自人的判断。原因写在评论里，Agent 下一轮改代码前就能读到。</p>
+              <div class="sc-actions">
+                <button type="button" class="text-link" data-video="./assets/evidence-counter.webm" data-i18n="sc.watchVideo">播放这条需求的真实录屏 →</button>
+              </div>
+            </div>
+          </div>
+          <div class="sc-item">
+            <div class="window sc-frame" data-zoom="./assets/card-compare.png">
+              <div class="window-bar"><span class="url-pill">/review/… · REQ-01</span><span class="window-bar-right" data-i18n="sc.zoom">点击放大</span></div>
+              <img src="./assets/card-compare.png" alt="Approved requirement card with design reference, built screenshot and video" />
+            </div>
+            <div class="sc-cap">
+              <h3 data-i18n="sc.c2t">参考稿、实拍、录屏同屏对照</h3>
+              <p data-i18n="sc.c2p">左边放设计稿，中间是浏览器实拍截图，右边是完整操作录屏。来源 URL、视口尺寸、采集时间和轮次都自动留档。参考图只给你看，不会发给模型。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- QUICKSTART -->
+    <section class="section band-soft" id="quickstart">
+      <div class="wrap">
+        <div class="qs-panel">
+          <div class="qs-header sec-head" style="margin-bottom: 28px;">
+            <h2 data-i18n="qs.title">在你的项目上跑起来</h2>
+            <p class="sec-sub" data-i18n="qs.sub">选一种模型大脑和你顺手的使用方式，下面给出对应的完整命令与配置。</p>
+          </div>
+
+          <div class="qs-controls">
+            <div class="qs-control">
+              <span class="qs-label" id="qsLabelProvider" data-i18n="qs.labelProvider">模型大脑</span>
+              <div class="seg" id="providerSeg" role="group" aria-labelledby="qsLabelProvider">
+                <button type="button" class="active" data-provider="openai" aria-pressed="true" data-i18n="qs.segOpenai">OpenAI 兼容接口</button>
+                <button type="button" data-provider="acp" aria-pressed="false" data-i18n="qs.segAcp">本地 ACP Agent</button>
+              </div>
+            </div>
+            <div class="qs-control">
+              <span class="qs-label" id="qsLabelMode" data-i18n="qs.labelMode">使用方式</span>
+              <div class="seg" id="modeSeg" role="group" aria-labelledby="qsLabelMode">
+                <button type="button" class="active" data-mode="web" aria-pressed="true" data-i18n="qs.modeWeb">网页界面</button>
+                <button type="button" data-mode="cli" aria-pressed="false" data-i18n="qs.modeCli">命令行 CLI</button>
+                <button type="button" data-mode="mcp" aria-pressed="false" data-i18n="qs.modeMcp">MCP 接入</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="qs-grid">
+            <div>
+              <h3 class="qs-title" id="qsTitle"></h3>
+              <ul id="qsBullets"></ul>
+              <div class="qs-links">
+                <a class="btn btn-outline" href="https://github.com/CarlOpenLab/TraceGate" target="_blank" rel="noopener" data-i18n="qs.repoBtn">GitHub 仓库 ↗</a>
+                <a id="readmeLink" class="qs-readme-link" href="https://github.com/CarlOpenLab/TraceGate/blob/main/README.md" target="_blank" rel="noopener" data-i18n="qs.docBtn">阅读完整中文 README ↗</a>
+              </div>
+            </div>
+            <div class="code-panel">
+              <div class="code-head">
+                <span id="codeLabel" class="code-label"></span>
+                <button type="button" id="copyBtn" class="copy-btn">复制</button>
+              </div>
+              <pre id="codeBody" class="code-body"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section" id="faq">
+      <div class="wrap faq-wrap">
+        <div class="faq-head">
+          <h2 data-i18n="faq.title">常见问题</h2>
+          <p class="faq-desc" data-i18n="faq.desc">更细的参数、配置优先级和目录说明都写在 README 里。</p>
+        </div>
+        <div class="faq-list">
+          <details class="faq" open>
+            <summary><span data-i18n="faq.q1">默认报 openai-compatible 未配置怎么办？</span><span class="faq-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></summary>
+            <div class="faq-a" data-i18n="faq.a1">默认 provider 是 openai-compatible。先在网页的模型配置里填好 Base URL、API Key、Model Name 和 Model Family（用于 Midscene 坐标解析），或者切到 ACP 模式直接用本地 Agent。</div>
+          </details>
+          <details class="faq">
+            <summary><span data-i18n="faq.q2">为什么需求是串行执行而不是并发跑？</span><span class="faq-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></summary>
+            <div class="faq-a" data-i18n="faq.a2">所有录制共用一个持久化浏览器 Profile（data/browser-profile）来复用登录 Cookie，Chromium 会锁定这个目录，所以服务端用队列串行执行。需要登录的后台先跑 npm run login -- 加目标 URL，登录完成后关闭浏览器窗口即可保存 Cookie。</div>
+          </details>
+          <details class="faq">
+            <summary><span data-i18n="faq.q3">referenceImage / beforeImage 会发给 AI 吗？</span><span class="faq-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></summary>
+            <div class="faq-a" data-i18n="faq.a3">不会。它们专门用于你在看板上并排对照，本地路径会自动复制进记录目录，支持 png/jpg/webp/gif、http(s) URL 与 data URL。模型只看实时页面截图和 prompt / acceptance 文字。</div>
+          </details>
+          <details class="faq">
+            <summary><span data-i18n="faq.q4">Windows 下 MCP 启动 npx 失败怎么办？</span><span class="faq-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></summary>
+            <div class="faq-a" data-i18n="faq.a4">部分 MCP 客户端在 Windows 上不能不带 shell 直接 spawn npx。把配置里的 command 改成 "npx.cmd" 即可（并确保 cwd 指向 TraceGate 根目录）。CLI 和 MCP 在本地服务未运行时会自动拉起服务。</div>
+          </details>
+        </div>
+        <p class="faq-foot"><span data-i18n="faq.more">没找到答案？查阅</span> <a id="faqReadmeLink" href="https://github.com/CarlOpenLab/TraceGate/blob/main/README.md" target="_blank" rel="noopener" data-i18n="faq.moreLink">完整 README</a></p>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="cta-band">
+      <div class="wrap">
+        <div class="cta-card">
+          <div class="cta-copy">
+            <h2 data-i18n="cta.title">让下一次 AI 交付，<br class="br-mobile" />自带验收证据</h2>
+            <p data-i18n="cta.desc">本地运行、模型可插拔、原生 MCP 闭环。把它接进你的编程助手，每次改动都有人看过再合并。</p>
+          </div>
+          <div class="cta-actions">
+            <a class="btn btn-white" href="https://github.com/CarlOpenLab/TraceGate" target="_blank" rel="noopener" data-i18n="cta.btnGh">去 GitHub 看看 ↗</a>
+            <a id="ctaReadmeLink" class="btn btn-dark-line" href="https://github.com/CarlOpenLab/TraceGate/blob/main/README.md" target="_blank" rel="noopener" data-i18n="cta.readme">阅读使用文档</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <div class="wrap foot-inner">
+      <div class="foot-brand">
+        <img src="./assets/logo.svg" alt="" width="22" height="22" />
+        <strong>TraceGate</strong>
+        <span>·</span>
+        <span data-i18n="foot.tag">逐需求截图与录屏验收看板</span>
+      </div>
+      <div class="foot-links">
+        <a href="https://github.com/CarlOpenLab/TraceGate" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/CarlOpenLab/TraceGate/issues" target="_blank" rel="noopener">Issues</a>
+        <a href="#top" data-i18n="foot.top">回到顶部 ↑</a>
       </div>
     </div>
-  </div>
-</section>
+  </footer>
 
-<footer>
-  <div class="container foot-inner">
-    <div style="display:flex;align-items:center;gap:10px">
-      <img src="./assets/logo.svg" width="24" height="24" alt="logo" />
-      <span><strong>TraceGate</strong> · <span data-i18n="foot.tag">逐需求截图 / 录屏验收看板</span></span>
-    </div>
-    <div class="foot-links">
-      <a href="https://github.com/CarlOpenLab/TraceGate" target="_blank" rel="noopener">GitHub</a>
-      <a href="https://github.com/CarlOpenLab/TraceGate/blob/main/README.md" target="_blank" rel="noopener">README (中文)</a>
-      <a href="https://github.com/CarlOpenLab/TraceGate/blob/main/README.en.md" target="_blank" rel="noopener">README (English)</a>
-      <a href="#quickstart" data-i18n="foot.top">快速开始</a>
+  <div id="modalBackdrop" class="modal-backdrop">
+    <div class="modal-dialog">
+      <button type="button" id="modalClose" class="modal-close" aria-label="Close dialog">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <div id="modalContent"></div>
     </div>
   </div>
-</footer>
 
-<div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true">
-  <div class="modal-box">
-    <button class="modal-close" id="modalClose" type="button" aria-label="Close">✕</button>
-    <div id="modalContent"></div>
-  </div>
-</div>
-<div class="toast" id="toast"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script>
 (function () {
@@ -683,145 +1301,226 @@
 
   const I18N = {
     zh: {
-      'nav.demo': '互动演示', 'nav.features': '核心特性', 'nav.workflow': '工作流', 'nav.quickstart': '快速开始', 'nav.faq': '常见问题',
-      'hero.eyebrow': 'Human-in-the-loop · Midscene × MCP × ACP',
-      'hero.title': 'AI 跑腿操作取证，<br /><span class="grad">人来拍板验收。</span>',
-      'hero.sub': 'TraceGate 把需求拆成一条条可执行的验收项，用 Midscene 驱动浏览器执行并留下独立截图与录屏；你在验收看板上对照设计稿逐条通过或驳回，AI 改完代码再定向重跑被驳回项。',
-      'hero.cta1': '5 分钟跑起来 →', 'hero.cta2': '先点一下互动看板',
-      'hero.b1': 'OpenAI 兼容模型直连', 'hero.b2': 'ACP Agent 本地大脑', 'hero.b3': '8 个 MCP 闭环工具', 'hero.b4': '复用本地登录态',
-      'hero.shotTip': '🔍 点击放大看真实看板',
-      'demo.title': '亲眼看看：AI 断言过了，人照样可以驳回',
-      'demo.desc': '下面是一个内嵌的可交互演示（无需安装任何东西）。试着在输入框写句话再点「驳回」，然后点右上角「重跑已驳回项」体验完整闭环。',
-      'demo.tab1': '🎮 互动体验看板', 'demo.tab2': '🖼 完整看板实拍', 'demo.tab3': '📝 发起评审表单', 'demo.tab4': '⚙ 模型配置页',
-      'demo.reset': '重置演示', 'demo.mockName': '通知开关与计数器改版验收',
-      'why.title': '“模型说测过了”，离“你敢合并上线”还差一步',
-      'why.badTitle': '只靠脚本断言 / 模型自评',
-      'why.b1': 'DOM 断言只能判断文字对不对，看不出颜色偏差、遮挡或样式走样',
-      'why.b2': '纯录屏工具录一大段视频，评审者得从头拖到尾找关键点',
-      'why.b3': 'AI 视觉断言偶尔会误判通过，无法为「交互手感与还原度」负责',
-      'why.b4': '出了问题重跑整套测试，反馈链路冗长',
-      'why.goodTitle': 'TraceGate 逐需求人机共签',
-      'why.g1': '每条需求独立截图 + 录屏，同屏对照设计稿或修复前截图',
-      'why.g2': 'AI 断言作为徽标参考，最终通过与否由人说了算',
-      'why.g3': '写句评语即可驳回，AI Agent 通过 MCP 读取评论自动改代码',
-      'why.g4': '只重跑被驳回的那几条，历史轮次自动归档，全部通过才闭环',
-      'feat.title': '为「AI 写代码、人来验收」而设计',
-      'feat.desc': '不止是一个截图脚本，而是一套完整的本地验收工作台。',
-      'feat.f1t': '逐需求独立证据链', 'feat.f1d': '一次提交 1～100 条需求，串行队列逐条执行。每条新开页面，独立输出截图、录屏和 Midscene 回放报告。',
-      'feat.f2t': '三栏并排视觉对照', 'feat.f2d': '支持 referenceImage（设计稿）与 beforeImage（修复前）同屏对比，实现改没改到位一眼看清。',
-      'feat.f3t': '人机结论解耦', 'feat.f3d': '区分采集状态 status、AI 参考断言 autoCheck 与人工结论 verdict，内置 unverified 提醒，AI 误判不会悄悄放行。',
-      'feat.f4t': '定向重跑 · 历史留痕', 'feat.f4d': '只重跑被驳回项或指定 ids，轮次 v1→v2 递增，旧证据记录进 manifest 的 history 字段，评论保留，并发写不丢数据。',
-      'feat.f5t': '两种大脑随意切换', 'feat.f5d': '默认 openai-compatible 直连视觉模型；也可切到 ACP 模式借用 CodeBuddy、OpenCode、Claude Code、Codex 当大脑。',
-      'feat.f6t': 'MCP 原生闭环 · 免运维', 'feat.f6d': '内置 8 个 MCP 工具，AI Agent 可自行创建看板、等待人审、读取评论并重跑。CLI/MCP 会自动拉起本地服务。',
-      'wf.title': '四步闭环，越改越快、越验越准', 'wf.desc': '点击下面任意一步，看看背后对应的工具与 API 调用。',
-      'wf.s1t': '提交需求列表', 'wf.s1p': '把改动拆成 requirements[]，提交后立即拿到 reviewUrl',
-      'wf.s2t': '后台串行取证', 'wf.s2p': 'Midscene 驱动 Chromium 执行 act + assert 并录屏截图',
-      'wf.s3t': '人工看板验收', 'wf.s3p': '并排核对参考稿与实拍，点通过、驳回或写评论',
-      'wf.s4t': '修复并重跑', 'wf.s4p': '只重跑驳回项，round +1，直到全部 approved',
-      'sc.title': '证据卡片，为「一眼做判断」而生',
-      'sc.c1t': '设计稿 + 实现截图 + 录屏', 'sc.c1p': '左边放参考设计，中间是 Built 实拍截图，右边是可直接播放的操作录屏。来源 URL、视口、采集时间与轮次全部留痕。',
-      'sc.c2t': 'AI 通过 ≠ 放行：驳回意见直接回流给 AI', 'sc.c2p': 'Before 与 Built 对照验证 Bug 是否修复。右上角绿标「AI 断言通过」而人工结论是「已驳回」——这正是 TraceGate 的核心价值。',
-      'qs.title': '5 分钟在你的项目上跑通验收闭环', 'qs.step1': '第 1 步：选择模型大脑', 'qs.step2': '第 2 步：选择使用方式',
-      'qs.segAcp': 'ACP Agent（本地 CLI）', 'qs.modeWeb': 'Web 界面', 'qs.modeMcp': 'MCP（AI 编程助手）',
-      'qs.repoBtn': '前往 GitHub 仓库 ↗', 'qs.docBtn': '阅读完整中文 README',
-      'faq.title': '常见问题',
+      'nav.demo': '在线演示', 'nav.features': '核心特性', 'nav.workflow': '工作流', 'nav.faq': '常见问题',
+      'hero.title': 'AI 改完界面，<br />看过<span class="mark-red">证据</span>再合并',
+      'hero.sub': 'TraceGate 用 Midscene 驱动真实浏览器，把你列的需求逐条点一遍，留下截图和录屏。<br class="br-desktop" />你在看板上对照设计稿验收：不满意的写句批注，AI 改完代码只重跑那几条。',
+      'hero.cta1': '5 分钟本地跑起来', 'hero.cta2': '先试互动看板',
+      'hero.note1': '本地运行，截图与录屏保存在你自己的机器上', 'hero.note2': '支持 OpenAI 兼容接口与本地 ACP Agent',
+      'hero.shotTip': '点击图片放大',
+      'hero.fcAuthor': '评审人', 'hero.fcTime': '刚刚',
+      'hero.fcText': '数值已经是 2 了（AI 断言也过了），但第二次点击<span style="white-space:nowrap">没有按钮按下反馈</span>，<span style="white-space:nowrap">补上 :active 样式后重跑这一项。</span>',
+      'hero.fcFoot': '已驳回 · 这条意见会交给 AI 修改',
+      'hero.fcCaption': '最终结论以人的签字为准，写入 manifest.json',
+
+      'demo.title': '不用装环境，在这里点一遍',
+      'demo.desc': '下面是一个可以直接操作的迷你看板。试着写句意见点驳回，再点重跑已驳回项，看看状态、轮次和证据会发生什么变化。',
+      'demo.tab1': '互动看板', 'demo.tab2': '完整看板实拍', 'demo.tab3': '发起评审表单', 'demo.tab4': '模型配置页',
+      'demo.reset': '重置演示',
+      'demo.hintDefault': '点卡片上的通过或驳回（可先在输入框写评论），观察顶部状态流转；点播放录屏可查看真实录制的 WebM 视频。',
+      'demo.capBoard': '完整验收看板：顶栏汇总状态与操作按钮，下方按需求列出每条证据卡片。',
+      'demo.capForm': '发起评审表单：支持填写参考设计图、修复前截图与单条验收要求，也可以一键填入内置演示。',
+      'demo.capConfig': '模型配置页：在 openai-compatible 与本地 ACP Agent 之间随时切换，保存后写入本地配置文件。',
+
+      'why.title': 'AI 说测过了，<br />为什么还不能直接合并',
+      'why.p1': '视觉断言擅长确认一个元素在不在、文字对不对，但按钮按下去有没有反馈、动效顺不顺、样式和稿子差几个像素，最后还是得人看一眼。',
+      'why.p2': 'TraceGate 把跑流程和做判断拆成两件事：模型负责操作浏览器、留下完整证据；放不放行，永远由人决定。',
+      'why.link': '看看它怎么和编程助手配合 →',
+      'why.g1t': 'AI 断言只是参考，不是放行许可',
+      'why.g1p': '采集状态、AI 断言和人工结论分开记录。只要还有条目待确认或被驳回，整单就不会变成 approved，杜绝模型自评放水。',
+      'why.g2t': '你写的批注，直接变成 AI 的修改依据',
+      'why.g2p': '评论存进 manifest.json。通过 MCP 接入后，编程助手会阻塞等人审结束、读到你的原话再改代码，不用你手动复制粘贴报错。',
+      'why.g3t': '没过哪条就只重跑哪条',
+      'why.g3p': '重跑默认只针对被驳回的需求，通过的条目不动。上一轮截图与录屏自动归档进 history，改没改到位随时可以对比。',
+
+      'feat.title': '为逐条验收打磨的细节',
+      'feat.sub': '每个小组件都能直接上手玩，行为与真实看板一致。',
+      'feat.f1t': '改动前后，拖动分割线对比',
+      'feat.f1d': '看板里支持参考设计、修复前和实拍三栏并排。拖动分割线，看点击按钮前后的页面变化。',
+      'feat.baLeft': '操作前', 'feat.baRight': '已弹窗 Built',
+      'feat.baHint': '左右拖动或使用方向键对比',
+      'feat.f2t': 'AI 结论和人工结论分开记',
+      'feat.f2d': '点下面的按钮切换人工结论：autoCheck 始终不变，verdict 和整单状态随之更新。',
+      'feat.vdFoot': '人工结论写入，AI 不改写',
+      'feat.f3t': '只重跑没通过的条目',
+      'feat.f3d': '不用为了两条修改把整张看板重新录一遍，省时间也不打扰已通过的项。',
+      'feat.laneKeep': '跳过重跑', 'feat.laneOk1': '已通过 · r1', 'feat.laneKeepR': '保持原证据',
+      'feat.laneRerun': '定向重录', 'feat.laneBad': '已驳回 · r1', 'feat.laneR2': 'r2 · 重录',
+      'feat.f4t': '两种大脑随意切换',
+      'feat.f4d': '可以直连 OpenAI 兼容视觉接口，也可以走 ACP 借用本地已登录的 CodeBuddy、OpenCode、Claude Code 或 Codex。',
+      'feat.mpOpenai': 'OpenAI 兼容', 'feat.mpAcp': 'ACP Agent',
+      'feat.f5t': '8 个 MCP 工具接住闭环',
+      'feat.f5d': 'Agent 可以自己建看板、等人审、读评论并重跑。CLI 和 MCP 会自动拉起未启动的本地服务。',
+      'feat.tool1': '创建看板并立即返回 reviewUrl',
+      'feat.tool2': '阻塞等待人工全部审完',
+      'feat.tool3': '只重跑驳回项或指定 ids',
+
+      'wf.title': '四步走完一轮验收',
+      'wf.sub': '点左侧任意一步，看背后对应的 MCP 工具、HTTP 接口与真实字段流转。',
+      'wf.stepsHead': '选择一步查看细节',
+      'wf.s1t': '提交需求列表', 'wf.s1p': '一次传 1～100 条验收点，立刻拿到看板链接',
+      'wf.s2t': '后台串行取证', 'wf.s2p': 'Midscene 逐条驱动 Chromium，截图加录屏',
+      'wf.s3t': '人工看板验收', 'wf.s3p': '对照参考稿逐条通过或驳回，写下原因',
+      'wf.s4t': '修复并重跑', 'wf.s4p': 'Agent 按批注改代码，只重跑被驳回项',
+      'wf.archTitle': '数据怎么流转，文件存在哪里', 'wf.archHint': '点击图片放大查看',
+
+      'sc.title': '真实看板里的两张卡片',
+      'sc.desc': '以下都是本地实跑的截图，点击任意一张可以放大看全部细节。',
+      'sc.zoom': '点击放大', 'sc.watchVideo': '播放这条需求的真实录屏 →',
+      'sc.c1t': 'AI 说通过了，人照样驳回',
+      'sc.c1p': '右上角绿标是 Midscene 的断言结果；红色的已驳回来自人的判断。原因写在评论里，Agent 下一轮改代码前就能读到。',
+      'sc.c2t': '参考稿、实拍、录屏同屏对照',
+      'sc.c2p': '左边放设计稿，中间是浏览器实拍截图，右边是完整操作录屏。来源 URL、视口尺寸、采集时间和轮次都自动留档。参考图只给你看，不会发给模型。',
+
+      'qs.title': '在你的项目上跑起来',
+      'qs.sub': '选一种模型大脑和你顺手的使用方式，下面给出对应的完整命令与配置。',
+      'qs.labelProvider': '模型大脑', 'qs.labelMode': '使用方式',
+      'qs.segOpenai': 'OpenAI 兼容接口', 'qs.segAcp': '本地 ACP Agent',
+      'qs.modeWeb': '网页界面', 'qs.modeCli': '命令行 CLI', 'qs.modeMcp': 'MCP 接入',
+      'qs.repoBtn': 'GitHub 仓库 ↗', 'qs.docBtn': '阅读完整中文 README ↗',
+
+      'faq.title': '常见问题', 'faq.desc': '更细的参数、配置优先级和目录说明都写在 README 里。',
       'faq.q1': '默认报 openai-compatible 未配置怎么办？',
-      'faq.a1': '默认 provider 是 openai-compatible。请先在网页「模型配置」里填好 Base URL、API Key、Model Name 和 Model Family（用于 Midscene 坐标解析），或切到 ACP 模式使用本地 Agent（如 CodeBuddy）。',
+      'faq.a1': '默认 provider 是 openai-compatible。先在网页的模型配置里填好 Base URL、API Key、Model Name 和 Model Family（用于 Midscene 坐标解析），或者切到 ACP 模式直接用本地 Agent。',
       'faq.q2': '为什么需求是串行执行而不是并发跑？',
-      'faq.a2': '所有录制共用一个持久化浏览器 Profile（data/browser-profile）来复用登录 Cookie。Chromium 会锁定 profile 目录，因此服务端用队列把批次串行执行。需要登录时，先运行 npm run login -- <url>，完成登录后关闭浏览器窗口即可。',
+      'faq.a2': '所有录制共用一个持久化浏览器 Profile（data/browser-profile）来复用登录 Cookie，Chromium 会锁定这个目录，所以服务端用队列串行执行。需要登录的后台先跑 npm run login -- 加目标 URL，登录完成后关闭浏览器窗口即可保存 Cookie。',
       'faq.q3': 'referenceImage / beforeImage 会发给 AI 吗？',
-      'faq.a3': '不会。它们专门用于人在看板上并排对照，本地路径会自动复制进记录目录，支持 png/jpg/webp/gif、http(s) URL 与 data URL。模型只看实时页面截图和 prompt / acceptance 文字。',
+      'faq.a3': '不会。它们专门用于你在看板上并排对照，本地路径会自动复制进记录目录，支持 png/jpg/webp/gif、http(s) URL 与 data URL。模型只看实时页面截图和 prompt / acceptance 文字。',
       'faq.q4': 'Windows 下 MCP 启动 npx 失败怎么办？',
-      'faq.a4': '部分 MCP 客户端在 Windows 上不能不带 shell 直接 spawn "npx"。把配置里的 command 改成 "npx.cmd" 即可（并确保 cwd 指向 TraceGate 根目录）。CLI 和 MCP 在本地服务未运行时会自动拉起服务。',
-      'cta.title': '让每一次 AI 改动，都有图有真相地交付', 'cta.desc': '本地运行、模型与 Agent 解耦、原生 MCP 闭环。现在就把 TraceGate 接进你的研发流程。',
-      'cta.readme': '阅读使用文档', 'foot.tag': '逐需求截图 / 录屏验收看板', 'foot.top': '快速开始',
-      'ui.langBtn': 'English', 'ui.copy': '复制 Copy', 'ui.copied': '已复制到剪贴板 ✓', 'ui.copyFallback': '已选中代码，按 Ctrl+C 复制',
-      'ui.rerunBtn': '重跑已驳回项', 'ui.rerunning': '正在重跑驳回项…',
-      'ui.approve': '✓ 通过', 'ui.reject': '✕ 驳回', 'ui.playVideo': '▶ 播放录屏',
+      'faq.a4': '部分 MCP 客户端在 Windows 上不能不带 shell 直接 spawn npx。把配置里的 command 改成 "npx.cmd" 即可（并确保 cwd 指向 TraceGate 根目录）。CLI 和 MCP 在本地服务未运行时会自动拉起服务。',
+      'faq.more': '没找到答案？查阅', 'faq.moreLink': '完整 README',
+
+      'cta.title': '让下一次 AI 交付，<br class="br-mobile" />自带验收证据',
+      'cta.desc': '本地运行、模型可插拔、原生 MCP 闭环。把它接进你的编程助手，每次改动都有人看过再合并。',
+      'cta.btnGh': '去 GitHub 看看 ↗', 'cta.readme': '阅读使用文档 ↗',
+      'foot.tag': '逐需求截图与录屏验收看板', 'foot.top': '回到顶部 ↑',
+
+      'ui.langBtn': 'English', 'ui.copy': '复制', 'ui.copied': '已复制到剪贴板', 'ui.copyFallback': '已选中代码，按 Ctrl+C 复制',
+      'ui.rerunBtn': '重跑已驳回项', 'ui.rerunning': '正在重跑…',
+      'ui.approve': '通过', 'ui.reject': '驳回', 'ui.playVideo': '播放操作录屏',
       'ui.aiPass': 'AI 断言通过', 'ui.vApproved': '已通过', 'ui.vRejected': '已驳回', 'ui.vPending': '待确认', 'ui.vBusy': '采集中…',
-      'ui.summary': function (ok, bad, pend) { return '已通过 ' + ok + '/3 · 驳回 ' + bad + ' · 待确认 ' + pend; },
-      'ui.hintDone': '🎉 全部需求已人工通过（approved）！如果是 AI Agent 通过 MCP 评审，wait_for_acceptance_review 会返回 approved 并结束本轮闭环。',
-      'ui.hintRejected': '💡 存在被驳回项：真实流程中，AI Agent 通过 wait_for_acceptance_review 拿到驳回理由和评论，改完代码后调用 rerun_acceptance_review（不传 ids 即只重跑驳回项）。',
-      'ui.hintDefault': '💡 提示：点卡片上的「通过」或「驳回」（可先在输入框写评论），观察顶部状态流转；点「▶ 播放录屏」可查看真实录制的 webm 视频。',
-      'ui.hintBusy': '⏳ Midscene 正在串行重跑被驳回的需求并录制新证据…',
-      'ui.toastRerunDone': function (r) { return '第 ' + r + ' 轮采集完成！新截图与录屏已生成，旧轮次证据已记入 history，请重新验收。'; },
-      'ui.toastNoRejected': '当前没有被驳回的需求，先点一张卡片的「驳回」试试',
-      'ui.toastApprovedAll': '全部 approved！评审闭环完成',
-      'ui.inputPh': '写评论后点通过/驳回（例如：颜色对比度再高一点）…',
-      'ui.initialReject': '计数器在动画结束前连点会多加，期望节流锁防止连击。',
-      'ui.labelDesign': '参考设计', 'ui.labelBefore': '修复前', 'ui.labelShot': '截图',
-      'ui.c1Title': '开启消息通知开关', 'ui.c2Title': '计数器连续点击只加 1', 'ui.c3Title': '点击按钮弹出确认弹窗'
+      'ui.summary': function (ok, bad, pend) { return '通过 ' + ok + '/3 · 驳回 ' + bad + ' · 待确认 ' + pend; },
+      'ui.hintDone': '全部需求已人工通过（approved）。通过 MCP 等待人审的 Agent 会从 wait_for_acceptance_review 收到 approved，本轮闭环完成。',
+      'ui.hintRejected': '有驳回项：Agent 在 MCP 侧用 wait_for_acceptance_review 读到评论，改完代码后调 rerun_acceptance_review 只重跑这些项。',
+      'ui.hintBusy': 'Midscene 正在串行重跑被驳回的需求，录制新一轮截图与视频…',
+      'ui.toastRerunDone': function (r) { return '第 ' + r + ' 轮采集完成：新截图与录屏已生成，旧证据已记入 history，请重新验收。'; },
+      'ui.toastNoRejected': '当前没有被驳回的需求，先点一张卡片的驳回试试',
+      'ui.toastApprovedAll': '全部通过（approved），本轮验收完成',
+      'ui.inputPh': '写下验收意见后点通过或驳回…',
+      'ui.initialReject': '连点动画还没结束就多加了一次，期望加上节流锁防止连击。',
+      'ui.labelDesign': '参考设计', 'ui.labelBefore': '修复前', 'ui.labelClickBefore': '点击前', 'ui.labelShot': '实拍',
+      'ui.c1Title': '开启消息通知开关', 'ui.c2Title': '计数器连续点击只加 1', 'ui.c3Title': '点击按钮弹出确认弹窗',
+      'ui.vdSampleComment': '缺少按下反馈'
     },
     en: {
-      'nav.demo': 'Live Demo', 'nav.features': 'Features', 'nav.workflow': 'Workflow', 'nav.quickstart': 'Quick Start', 'nav.faq': 'FAQ',
-      'hero.eyebrow': 'Human-in-the-loop · Midscene × MCP × ACP',
-      'hero.title': 'AI executes the proof.<br /><span class="grad">You make the call.</span>',
-      'hero.sub': 'TraceGate turns requirement lists into independent browser runs with per-item screenshots and screen recordings via Midscene. Review them side by side with design mockups on a visual board, approve or reject each item, and let your coding agent rerun only the rejected ones.',
-      'hero.cta1': 'Get started in 5 min →', 'hero.cta2': 'Try the interactive board',
-      'hero.b1': 'OpenAI-compatible vision models', 'hero.b2': 'Local ACP agents', 'hero.b3': '8 MCP loop tools', 'hero.b4': 'Reuses login sessions',
-      'hero.shotTip': '🔍 Click to zoom the real board',
-      'demo.title': 'See it yourself: AI passes it, a human rejects it',
-      'demo.desc': 'An interactive mini board embedded right here — no install needed. Write a comment and reject an item whose AI badge says “pass”, then hit “Rerun rejected”.',
-      'demo.tab1': '🎮 Interactive Board', 'demo.tab2': '🖼 Full Screenshot', 'demo.tab3': '📝 Create Form', 'demo.tab4': '⚙ Model Settings',
-      'demo.reset': 'Reset demo', 'demo.mockName': 'Notification & Counter Release Acceptance',
-      'why.title': '“The model says it passed” is still one step away from merging',
-      'why.badTitle': 'Script-only assertions or self-graded AI',
-      'why.b1': 'DOM checks verify text, not alignment, brand colors, or visual regressions',
-      'why.b2': 'One long recording forces reviewers to scrub back and forth to find the key moment',
-      'why.b3': 'AI visual assertions sometimes false-pass; motion and fidelity need human eyes',
-      'why.b4': 'Re-running the whole suite for one tiny fix is slow and noisy',
-      'why.goodTitle': 'TraceGate per-requirement co-signoff',
-      'why.g1': 'Dedicated screenshot + video per requirement, paired with design or Before images',
-      'why.g2': 'AI assertion is an advisory badge; human verdict is the source of truth',
-      'why.g3': 'Leave a comment to reject — AI agents read it over MCP and fix the code',
-      'why.g4': 'Rerun only rejected items; previous rounds archived until all approved',
-      'feat.title': 'Built for “AI codes, humans accept”',
-      'feat.desc': 'Not just a screenshot script — a complete local acceptance workbench.',
-      'feat.f1t': 'Per-requirement evidence', 'feat.f1d': 'Submit 1–100 requirements per board. Sequential queue, fresh pages per item, independent PNG screenshots, WebM videos, and Midscene HTML trace reports.',
-      'feat.f2t': 'Side-by-side visual diff', 'feat.f2d': 'referenceImage (design) and beforeImage (pre-fix) sit next to Built screenshots and recordings so regressions jump out immediately.',
-      'feat.f3t': 'Decoupled human & AI verdicts', 'feat.f3d': 'Separates capture status, advisory autoCheck, and human verdict. Includes an unverified counter so AI false-passes never slip through silently.',
-      'feat.f4t': 'Targeted reruns & history', 'feat.f4d': 'Rerun rejected items or explicit ids only. Round increments v1→v2, prior rounds recorded in manifest history, comments stay, concurrent writes are safe.',
-      'feat.f5t': 'Two pluggable brains', 'feat.f5d': 'openai-compatible talks straight to vision models; switch to acp to use CodeBuddy, OpenCode, Claude Code, or Codex CLI as the brain.',
-      'feat.f6t': 'Native MCP loop · zero ops', 'feat.f6d': '8 built-in MCP tools let agents create boards, wait for review, read comments, and rerun. CLI & MCP auto-start the local server when needed.',
-      'wf.title': 'A four-step loop that converges fast', 'wf.desc': 'Click any step below to inspect the underlying API and MCP calls.',
-      'wf.s1t': 'Submit requirements', 'wf.s1p': 'Break changes into requirements[], get reviewUrl immediately',
-      'wf.s2t': 'Capture evidence', 'wf.s2p': 'Midscene drives Chromium through act + assert and records',
-      'wf.s3t': 'Human sign-off', 'wf.s3p': 'Compare reference vs. built, approve, reject, or comment',
-      'wf.s4t': 'Fix & rerun', 'wf.s4p': 'Rerun rejected items only, round +1, until all approved',
-      'sc.title': 'Evidence cards built for fast decisions',
-      'sc.c1t': 'Design mockup + screenshot + recording', 'sc.c1p': 'Reference design on the left, live Built screenshot in the middle, playable video on the right. URL, viewport, capture time, and round are all recorded.',
-      'sc.c2t': 'AI pass ≠ approval: comments flow back to the agent', 'sc.c2p': 'Before vs. Built verifies bug fixes. Notice the green “AI assertion pass” badge alongside the human “Rejected” verdict — that is why TraceGate exists.',
-      'qs.title': 'Run the acceptance loop on your project in 5 minutes',
-      'qs.step1': 'Step 1: pick a model brain', 'qs.step2': 'Step 2: pick an interface',
-      'qs.segAcp': 'ACP Agent (local CLI)', 'qs.modeWeb': 'Web UI', 'qs.modeMcp': 'MCP (coding agent)',
-      'qs.repoBtn': 'Open GitHub Repository ↗', 'qs.docBtn': 'Read Full English README',
-      'faq.title': 'Frequently Asked Questions',
-      'faq.q1': 'Why does creation fail with “openai-compatible provider is not configured”?',
-      'faq.a1': 'The default provider is openai-compatible. Fill in Base URL, API Key, Model Name, and Model Family in the Model Config tab (Model Family tells Midscene how to parse coordinates), or switch to the ACP provider with a local agent like CodeBuddy.',
-      'faq.q2': 'Why do requirements capture sequentially instead of in parallel?',
-      'faq.a2': 'All captures share one persistent Chromium profile (data/browser-profile) to reuse login cookies, and Chromium locks that directory. TraceGate serializes capture batches in a queue. Run npm run login -- <url> once and close the window to save cookies.',
+      'nav.demo': 'Live demo', 'nav.features': 'Features', 'nav.workflow': 'Workflow', 'nav.faq': 'FAQ',
+      'hero.title': 'See what AI changed<br />before you merge it.',
+      'hero.sub': 'TraceGate drives a real browser through your requirement list and captures screenshots and video for every item. Compare against your design mockups on a review board, reject what looks off with a comment, and your agent reruns only those items.',
+      'hero.cta1': 'Run it locally in 5 min', 'hero.cta2': 'Try the live board',
+      'hero.note1': 'Runs locally — screenshots and videos stay on disk', 'hero.note2': 'Works with OpenAI-compatible APIs and local ACP agents',
+      'hero.shotTip': 'Click image to zoom',
+      'hero.fcAuthor': 'QA reviewer', 'hero.fcTime': 'just now',
+      'hero.fcText': 'Counter reads 2 (AI check passed too), but the second click has no pressed state. Add an :active style and rerun this item.',
+      'hero.fcFoot': 'Rejected · comment sent to your agent',
+      'hero.fcCaption': 'Human verdict wins and is saved to manifest.json',
+
+      'demo.title': 'Click through the loop right here',
+      'demo.desc': 'A working mini board, no install needed. Leave a comment and reject an item, then hit Rerun rejected to watch the status, round number, and evidence update.',
+      'demo.tab1': 'Interactive board', 'demo.tab2': 'Full board', 'demo.tab3': 'Create form', 'demo.tab4': 'Model config',
+      'demo.reset': 'Reset demo',
+      'demo.hintDefault': 'Click Approve or Reject on any card (add a comment first if you like) to see the board status change. Use Play recording to watch a real WebM capture.',
+      'demo.capBoard': 'The full review board: overall status and batch actions on top, per-requirement evidence cards below.',
+      'demo.capForm': 'Create review form: attach design references, before screenshots, and acceptance criteria — or load the built-in example in one click.',
+      'demo.capConfig': 'Model config: switch anytime between openai-compatible and a local ACP agent, saved to your local config file.',
+
+      'why.title': 'The model says it passed.<br />Why not merge yet?',
+      'why.p1': 'Visual assertions are good at checking that an element exists or text matches. Whether a button feels responsive, motion is smooth, or spacing matches the mockup still needs human eyes.',
+      'why.p2': 'TraceGate separates running checks from making decisions: the model drives the browser and records proof; you decide what ships.',
+      'why.link': 'See how it plugs into coding agents →',
+      'why.g1t': 'AI assertions advise, they never approve',
+      'why.g1p': 'Capture status, AI assertion, and human verdict are stored separately. While any item is pending or rejected, the board never becomes approved.',
+      'why.g2t': 'Your comments become the fix instructions',
+      'why.g2p': 'Comments are saved to manifest.json. Over MCP, your coding agent waits for review to finish and reads your exact words before editing code.',
+      'why.g3t': 'Only rerun what failed',
+      'why.g3p': 'Reruns target rejected items by default, leaving approved ones untouched. Previous screenshots and recordings are archived in history for comparison.',
+
+      'feat.title': 'Details built for real review',
+      'feat.sub': 'Every small widget below is interactive and mirrors how the board behaves.',
+      'feat.f1t': 'Drag to compare before and after',
+      'feat.f1d': 'On the board, design mockups, before shots, and Built captures sit side by side. Drag here to see what one click changed.',
+      'feat.baLeft': 'Before click', 'feat.baRight': 'Built · modal open',
+      'feat.baHint': 'Drag or use arrow keys to compare',
+      'feat.f2t': 'AI verdict and human verdict stay separate',
+      'feat.f2d': 'Switch the human verdict below: autoCheck never changes, while verdict and overall status update.',
+      'feat.vdFoot': 'Verdict set by human, never AI',
+      'feat.f3t': 'Rerun only what failed',
+      'feat.f3d': 'No need to re-record a whole board for two small fixes. Approved items keep their evidence.',
+      'feat.laneKeep': 'Skipped', 'feat.laneOk1': 'Approved · r1', 'feat.laneKeepR': 'Evidence kept',
+      'feat.laneRerun': 'Re-captured', 'feat.laneBad': 'Rejected · r1', 'feat.laneR2': 'r2 · rerun',
+      'feat.f4t': 'Two interchangeable brains',
+      'feat.f4d': 'Use any OpenAI-compatible vision API, or go through ACP with local CodeBuddy, OpenCode, Claude Code, or Codex.',
+      'feat.mpOpenai': 'OpenAI-compat', 'feat.mpAcp': 'ACP Agent',
+      'feat.f5t': '8 MCP tools close the loop',
+      'feat.f5d': 'Agents create boards, wait for review, read comments, and rerun. CLI and MCP start the local server automatically.',
+      'feat.tool1': 'Create board, get reviewUrl immediately',
+      'feat.tool2': 'Block until human review settles',
+      'feat.tool3': 'Rerun rejected items or explicit ids',
+
+      'wf.title': 'One review loop in four steps',
+      'wf.sub': 'Pick a step on the left to inspect the exact MCP tool call, HTTP endpoint, and data flow behind it.',
+      'wf.stepsHead': 'Select a step to inspect',
+      'wf.s1t': 'Submit requirements', 'wf.s1p': 'Send 1–100 acceptance items, get a review URL instantly',
+      'wf.s2t': 'Capture evidence', 'wf.s2p': 'Midscene drives Chromium item by item with video',
+      'wf.s3t': 'Human review', 'wf.s3p': 'Compare with references, approve or reject with notes',
+      'wf.s4t': 'Fix and rerun', 'wf.s4p': 'Agent reads comments and reruns rejected items only',
+      'wf.archTitle': 'Data flow and on-disk layout', 'wf.archHint': 'Click diagram to enlarge',
+
+      'sc.title': 'Two cards from a real run',
+      'sc.desc': 'Captured from an actual local run. Click any card to inspect it full size.',
+      'sc.zoom': 'Click to zoom', 'sc.watchVideo': 'Watch the real recording for this item →',
+      'sc.c1t': 'AI passes it. A human rejects it.',
+      'sc.c1p': 'The green badge in the corner is the Midscene assertion; the red Rejected verdict comes from a person. The comment goes straight back to the agent.',
+      'sc.c2t': 'Design, build, and recording in one row',
+      'sc.c2p': 'Reference design on the left, live Built screenshot in the middle, full recording on the right. URL, viewport, timestamp, and round are all logged. Reference images are for humans only — never sent to the model.',
+
+      'qs.title': 'Run it on your own project',
+      'qs.sub': 'Pick a model brain and the interface you prefer — commands and config update below.',
+      'qs.labelProvider': 'Model brain', 'qs.labelMode': 'Interface',
+      'qs.segOpenai': 'OpenAI-compatible', 'qs.segAcp': 'Local ACP agent',
+      'qs.modeWeb': 'Web UI', 'qs.modeCli': 'CLI', 'qs.modeMcp': 'MCP',
+      'qs.repoBtn': 'GitHub repo ↗', 'qs.docBtn': 'Read the full English README ↗',
+
+      'faq.title': 'FAQ', 'faq.desc': 'Every CLI flag, config precedence rule, and directory layout is documented in the README.',
+      'faq.q1': 'Why does creation fail with "openai-compatible provider is not configured"?',
+      'faq.a1': 'The default provider is openai-compatible. In the Model config tab, fill in Base URL, API Key, Model Name, and Model Family (used by Midscene for coordinate grounding) — or switch to the ACP provider with a local agent.',
+      'faq.q2': 'Why do requirements run sequentially instead of in parallel?',
+      'faq.a2': 'All captures share one persistent Chromium profile (data/browser-profile) to reuse login cookies, and Chromium locks that directory — so the server queues capture batches. For auth-gated apps, run npm run login -- followed by your URL, finish logging in, then close the browser window.',
       'faq.q3': 'Are referenceImage / beforeImage sent to the AI model?',
-      'faq.a3': 'No. They are rendered only for human side-by-side review. Local image files are copied into the run directory; http(s) URLs and data URLs work too. The model sees only live page screenshots and your prompt/acceptance text.',
+      'faq.a3': 'No. They are rendered only for your side-by-side review on the board. Local image files are copied into the recording folder (png/jpg/webp/gif), and http(s) URLs and data URLs work too. The model only sees live page screenshots and your prompt / acceptance text.',
       'faq.q4': 'MCP fails to spawn npx on Windows — how do I fix it?',
-      'faq.a4': 'Some MCP clients on Windows cannot spawn bare "npx" without a shell. Change "command" to "npx.cmd" (and set "cwd" to the TraceGate repo root). CLI and MCP auto-start the local server on 127.0.0.1:4310 if it is not running.',
-      'cta.title': 'Ship every AI change with visual proof attached', 'cta.desc': 'Runs locally, provider-agnostic, native MCP loop. Plug TraceGate into your agent workflow today.',
-      'cta.readme': 'Read the Docs', 'foot.tag': 'Requirement-by-requirement acceptance board', 'foot.top': 'Quick Start',
-      'ui.langBtn': '简体中文', 'ui.copy': 'Copy', 'ui.copied': 'Copied to clipboard ✓', 'ui.copyFallback': 'Code selected — press Ctrl+C',
-      'ui.rerunBtn': 'Rerun rejected', 'ui.rerunning': 'Rerunning rejected items…',
-      'ui.approve': '✓ Approve', 'ui.reject': '✕ Reject', 'ui.playVideo': '▶ Play Recording',
+      'faq.a4': 'Some MCP clients on Windows cannot spawn bare npx without a shell. Change command to "npx.cmd" (and set cwd to the TraceGate repo root). CLI and MCP auto-start the local server on 127.0.0.1:4310 if it is not running.',
+      'faq.more': 'Still have questions? Read the', 'faq.moreLink': 'full README',
+
+      'cta.title': 'Make the next AI delivery come with proof',
+      'cta.desc': 'Local-first, pluggable model backends, native MCP loop. Connect TraceGate to your coding agent and review every change before merging.',
+      'cta.btnGh': 'View on GitHub ↗', 'cta.readme': 'Read the docs ↗',
+      'foot.tag': 'Requirement-by-requirement acceptance board', 'foot.top': 'Back to top ↑',
+
+      'ui.langBtn': '中文', 'ui.copy': 'Copy', 'ui.copied': 'Copied to clipboard', 'ui.copyFallback': 'Code selected — press Ctrl+C',
+      'ui.rerunBtn': 'Rerun rejected', 'ui.rerunning': 'Rerunning…',
+      'ui.approve': 'Approve', 'ui.reject': 'Reject', 'ui.playVideo': 'Play recording',
       'ui.aiPass': 'AI check passed', 'ui.vApproved': 'Approved', 'ui.vRejected': 'Rejected', 'ui.vPending': 'Pending', 'ui.vBusy': 'Capturing…',
-      'ui.summary': function (ok, bad, pend) { return 'Approved ' + ok + '/3 · Rejected ' + bad + ' · Pending ' + pend; },
-      'ui.hintDone': '🎉 All items approved by a human (approved)! An agent waiting via MCP now receives approved from wait_for_acceptance_review and completes the loop.',
-      'ui.hintRejected': '💡 Items rejected: in a real loop, the AI agent gets your comments from wait_for_acceptance_review, fixes the code, then calls rerun_acceptance_review (omit ids to rerun rejected items only).',
-      'ui.hintDefault': '💡 Tip: click Approve or Reject on cards (type a comment first to attach it). Click “▶ Play Recording” to watch real recorded .webm sessions.',
-      'ui.hintBusy': '⏳ Midscene is sequentially re-capturing rejected requirements and recording fresh evidence…',
-      'ui.toastRerunDone': function (r) { return 'Round ' + r + ' captured! Fresh screenshots & videos are ready (previous rounds kept in history). Please review.'; },
+      'ui.summary': function (ok, bad, pend) { return 'approved ' + ok + '/3 · rejected ' + bad + ' · pending ' + pend; },
+      'ui.hintDone': 'All items approved by a human (approved). An agent waiting on MCP now receives approved from wait_for_acceptance_review and the loop completes.',
+      'ui.hintRejected': 'Items rejected: over MCP, your agent reads your comments via wait_for_acceptance_review, fixes the code, and calls rerun_acceptance_review (omit ids to rerun rejected items only).',
+      'ui.hintBusy': 'Midscene is sequentially re-capturing rejected requirements and recording fresh evidence…',
+      'ui.toastRerunDone': function (r) { return 'Round ' + r + ' captured. Fresh screenshots and videos are ready (prior rounds archived in history). Please review.'; },
       'ui.toastNoRejected': 'No rejected items right now — click Reject on a card first',
-      'ui.toastApprovedAll': 'All approved — review loop complete!',
-      'ui.inputPh': 'Add a comment before approving/rejecting…',
-      'ui.initialReject': 'Counter overshoots on rapid clicks before animation ends; expected a debounce lock.',
-      'ui.labelDesign': 'Design', 'ui.labelBefore': 'Before', 'ui.labelShot': 'Built shot',
-      'ui.c1Title': 'Toggle message notification switch', 'ui.c2Title': 'Counter adds exactly 1 on click', 'ui.c3Title': 'Button opens confirm modal'
+      'ui.toastApprovedAll': 'All approved — review loop complete.',
+      'ui.inputPh': 'Write a comment before approving or rejecting…',
+      'ui.initialReject': 'Counter increments twice during animation; expected a debounce lock on rapid clicks.',
+      'ui.labelDesign': 'Design', 'ui.labelBefore': 'Before', 'ui.labelClickBefore': 'Before click', 'ui.labelShot': 'Built',
+      'ui.c1Title': 'Toggle notification switch', 'ui.c2Title': 'Rapid counter clicks add only 1', 'ui.c3Title': 'Button opens confirm modal',
+      'ui.vdSampleComment': 'Weak :active'
     }
   };
 
@@ -843,7 +1542,8 @@
     },
     {
       refImg: null,
-      beforeImg: null,
+      beforeImg: './assets/evidence-before-counter.png',
+      beforeCapKey: 'ui.labelClickBefore',
       shotImg: './assets/evidence-built-modal.png',
       video: './assets/evidence-modal.webm',
       initVerdict: 'pending'
@@ -856,6 +1556,9 @@
   let activeStep = 0;
   let provider = 'openai';
   let mode = 'web';
+  let vdState = 'rejected';
+  let mpState = 'openai';
+  let lastFocused = null;
 
   const $ = function (sel) { return document.querySelector(sel); };
   const $$ = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
@@ -863,6 +1566,47 @@
 
   function escapeHtml(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function highlightCode(src) {
+    return String(src).split('\n').map(function (line) {
+      const trimmed = line.trim();
+      if (trimmed.indexOf('#') === 0 || trimmed.indexOf('//') === 0) {
+        return '<span class="tk-c">' + escapeHtml(line) + '</span>';
+      }
+      let out = '';
+      let i = 0;
+      while (i < line.length) {
+        if ((line[i] === '#' && (i === 0 || /\s/.test(line[i - 1]))) || (line[i] === '/' && line[i + 1] === '/')) {
+          out += '<span class="tk-c">' + escapeHtml(line.slice(i)) + '</span>';
+          break;
+        }
+        if (line[i] === '"') {
+          let j = i + 1;
+          while (j < line.length && line[j] !== '"') {
+            if (line[j] === '\\') j++;
+            j++;
+          }
+          j = Math.min(j + 1, line.length);
+          const strHtml = escapeHtml(line.slice(i, j));
+          if (/^\s*:/.test(line.slice(j))) {
+            out += '<span class="tk-k">' + strHtml + '</span>';
+          } else {
+            out += '<span class="tk-s">' + strHtml + '</span>';
+          }
+          i = j;
+          continue;
+        }
+        let k = i;
+        while (k < line.length && line[k] !== '"') {
+          if ((line[k] === '#' && (k === 0 || /\s/.test(line[k - 1]))) || (line[k] === '/' && line[k + 1] === '/')) break;
+          k++;
+        }
+        out += escapeHtml(line.slice(i, k));
+        i = k;
+      }
+      return out;
+    }).join('\n');
   }
 
   function showToast(msg) {
@@ -878,11 +1622,12 @@
       return {
         refImg: b.refImg,
         beforeImg: b.beforeImg,
+        beforeCapKey: b.beforeCapKey || null,
         shotImg: b.shotImg,
         video: b.video,
         round: 1,
         verdict: b.initVerdict,
-        comments: b.initVerdict === 'rejected' ? [t('ui.initialReject')] : [],
+        comments: b.initVerdict === 'rejected' ? [{ seed: true }] : [],
         draft: '',
         rerunning: false,
         titleIdx: i
@@ -898,11 +1643,16 @@
     return { label: 'in_review', cls: 'st-warn' };
   }
 
+  const playSvg = '<svg viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M3 1.8v8.4L10 6z"/></svg>';
+
   function renderBoard() {
     const st = computeStatus();
     const pill = $('#mockStatusPill');
     pill.textContent = st.label;
     pill.className = 'status-pill ' + st.cls;
+
+    const hb = $('#mockHintBar');
+    if (hb) hb.className = 'hint-bar hint-' + st.cls;
 
     let ok = 0, bad = 0, pend = 0;
     cards.forEach(function (c) {
@@ -916,7 +1666,7 @@
     rerunBtn.disabled = busy;
     rerunBtn.textContent = busy ? t('ui.rerunning') : (t('ui.rerunBtn') + ' (' + bad + ')');
 
-    let hint = t('ui.hintDefault');
+    let hint = t('demo.hintDefault');
     if (busy) hint = t('ui.hintBusy');
     else if (st.label === 'approved') hint = t('ui.hintDone');
     else if (bad > 0) hint = t('ui.hintRejected');
@@ -931,29 +1681,28 @@
 
       let imgs = '';
       if (c.refImg) {
-        imgs += '<div class="thumb-box" data-zoom="' + c.refImg + '"><span class="thumb-label">' + escapeHtml(t('ui.labelDesign')) + '</span><img src="' + c.refImg + '" alt="reference" /></div>';
+        imgs += '<div class="thumb-item"><div class="thumb-box" data-zoom="' + c.refImg + '" role="button" tabindex="0" aria-label="Reference image"><img src="' + c.refImg + '" alt="reference" /></div><span class="thumb-cap">' + escapeHtml(t('ui.labelDesign')) + '</span></div>';
       }
       if (c.beforeImg) {
-        imgs += '<div class="thumb-box" data-zoom="' + c.beforeImg + '"><span class="thumb-label">' + escapeHtml(t('ui.labelBefore')) + '</span><img src="' + c.beforeImg + '" alt="before" /></div>';
+        imgs += '<div class="thumb-item"><div class="thumb-box" data-zoom="' + c.beforeImg + '" role="button" tabindex="0" aria-label="Before image"><img src="' + c.beforeImg + '" alt="before" /></div><span class="thumb-cap">' + escapeHtml(c.beforeCapKey ? t(c.beforeCapKey) : t('ui.labelBefore')) + '</span></div>';
       }
-      imgs += '<div class="thumb-box" data-zoom="' + c.shotImg + '"><span class="thumb-label">' + escapeHtml(t('ui.labelShot')) + ' r' + c.round + '</span><img src="' + c.shotImg + '" alt="built" /></div>';
+      imgs += '<div class="thumb-item"><div class="thumb-box" data-zoom="' + c.shotImg + '" role="button" tabindex="0" aria-label="Built screenshot"><img src="' + c.shotImg + '" alt="built" /></div><span class="thumb-cap">' + escapeHtml(t('ui.labelShot')) + ' r' + c.round + '</span></div>';
 
       const commentsHtml = c.comments.length
-        ? '<div class="mc-comment-list' + (c.verdict === 'rejected' ? '' : ' neutral') + '">' + c.comments.map(function (cm) { return '<div>“' + escapeHtml(cm) + '”</div>'; }).join('') + '</div>'
+        ? '<div class="mc-comment-list' + (c.verdict === 'rejected' ? '' : ' neutral') + '">' + c.comments.map(function (cm) { return '<div>' + escapeHtml(typeof cm === 'string' ? cm : t('ui.initialReject')) + '</div>'; }).join('') + '</div>'
         : '';
 
-      const colClass = (c.refImg || c.beforeImg) ? 'mc-imgs' : 'mc-imgs single';
 
       return '<div class="mini-card ' +
         (c.rerunning ? 'is-busy ' : '') +
         (c.verdict === 'rejected' ? 'is-rejected' : '') +
         (c.verdict === 'approved' ? 'is-approved' : '') + '" data-card="' + idx + '">' +
-        '<div class="mc-head"><span class="mc-title">' + escapeHtml(t(TITLES_KEYS[c.titleIdx])) + '</span><span class="ver-tag">r' + c.round + '</span></div>' +
+        '<div class="mc-head"><div class="mc-meta-top"><span class="mono-id">REQ-0' + (idx + 1) + '</span><span class="ver-tag">r' + c.round + '</span></div><div class="mc-title">' + escapeHtml(t(TITLES_KEYS[c.titleIdx])) + '</div></div>' +
         '<div class="mc-body">' +
           '<div class="mc-meta"><span class="ai-tag">✓ ' + escapeHtml(t('ui.aiPass')) + '</span>' + verdictHtml + '</div>' +
-          '<div class="' + colClass + '">' + imgs + '</div>' +
-          '<button class="vid-btn" type="button" data-video="' + c.video + '">' + escapeHtml(t('ui.playVideo')) + '</button>' +
-          '<textarea class="mc-input" data-input="' + idx + '" placeholder="' + escapeHtml(t('ui.inputPh')) + '">' + escapeHtml(c.draft) + '</textarea>' +
+          '<div class="mc-imgs">' + imgs + '</div>' +
+          '<button class="vid-btn" type="button" data-video="' + c.video + '"><span class="vid-left"><span class="vid-play">' + playSvg + '</span><span>' + escapeHtml(t('ui.playVideo')) + '</span></span><span class="vid-ext">webm</span></button>' +
+          '<textarea class="mc-input" data-input="' + idx + '" aria-label="' + escapeHtml(t('ui.inputPh')) + '" placeholder="' + escapeHtml(t('ui.inputPh')) + '">' + escapeHtml(c.draft) + '</textarea>' +
           commentsHtml +
         '</div>' +
         '<div class="mc-foot"><div class="mc-btns">' +
@@ -1013,7 +1762,7 @@
     },
     {
       label: 'HTTP · PATCH /api/reviews/:id/requirements/:reqId   &   MCP · wait_for_acceptance_review',
-      code: '# 你在看板点击「驳回」并留言，对应接口：\nPATCH /api/reviews/<reviewId>/requirements/counter-inc\n{ "verdict": "rejected", "comment": "连点动画期间多加了，需要加锁", "author": "me" }\n\n# AI Agent 在 MCP 侧阻塞等待人工全部审完（所有项非 pending 且不在采集中）：\nwait_for_acceptance_review({ "reviewId": "<reviewId>", "timeoutMs": 300000 })\n# → 返回 status: "changes_requested" 以及每条 verdict / comments / 证据 URL'
+      code: '# 你在看板点击驳回并留言，对应接口：\nPATCH /api/reviews/<reviewId>/requirements/counter-inc\n{ "verdict": "rejected", "comment": "连点动画期间多加了，需要加锁", "author": "me" }\n\n# AI Agent 在 MCP 侧阻塞等待人工全部审完（所有项非 pending 且不在采集中）：\nwait_for_acceptance_review({ "reviewId": "<reviewId>", "timeoutMs": 300000 })\n# → 返回 status: "changes_requested" 以及每条 verdict / comments / 证据 URL'
     },
     {
       label: 'MCP · rerun_acceptance_review   (或 POST /api/reviews/:id/rerun)',
@@ -1042,34 +1791,77 @@
 
   function renderStep() {
     $$('#stepsRow .step-box').forEach(function (el, i) {
-      el.classList.toggle('active', i === activeStep);
+      const on = i === activeStep;
+      el.classList.toggle('active', on);
+      el.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     const s = (lang === 'zh' ? STEP_CODES_ZH : STEP_CODES_EN)[activeStep];
     $('#stepCodeLabel').textContent = s.label;
-    $('#stepCodeBody').textContent = s.code;
+    $('#stepCodeLabel').title = s.label;
+    $('#stepCodeBody').innerHTML = highlightCode(s.code);
+  }
+
+  function renderVd() {
+    $$('.vd-seg button[data-vd]').forEach(function (b) {
+      const val = b.getAttribute('data-vd');
+      b.classList.toggle('active', val === vdState);
+      b.setAttribute('aria-pressed', val === vdState ? 'true' : 'false');
+      b.textContent = val === 'pending' ? t('ui.vPending') : val === 'approved' ? t('ui.vApproved') : t('ui.vRejected');
+    });
+    const overall = vdState === 'rejected' ? 'changes_requested' : vdState === 'approved' ? 'approved' : 'in_review';
+    const vCls = vdState === 'rejected' ? 'jv-red' : vdState === 'approved' ? 'js' : 'jv-amber';
+    const commentLine = vdState === 'rejected'
+      ? ',\n  <span class="jk">"comment"</span>: <span class="jv-red">"' + escapeHtml(t('ui.vdSampleComment')) + '"</span>'
+      : ',\n  <span class="jk">"comment"</span>: <span class="jdim">null</span>';
+    $('#vdJsonCode').innerHTML =
+      '{\n' +
+      '  <span class="jk">"status"</span>: <span class="' + vCls + '">"' + overall + '"</span>,\n' +
+      '  <span class="jk">"autoCheck"</span>: <span class="js">"passed"</span>, <span class="jdim">// AI</span>\n' +
+      '  <span class="jk">"verdict"</span>: <span class="' + vCls + '">"' + vdState + '"</span>' + commentLine + '\n' +
+      '}';
+  }
+
+  function renderMp() {
+    $$('.mp-seg button[data-mp]').forEach(function (b) {
+      const on = b.getAttribute('data-mp') === mpState;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    if (mpState === 'openai') {
+      $('#mpLines').innerHTML =
+        '<div><span class="mp-k">provider</span><span class="mp-v-green">openai-compatible</span></div>' +
+        '<div><span class="mp-k">model</span>qwen3-vl-plus</div>' +
+        '<div><span class="mp-k">auth</span>MIDSCENE_MODEL_API_KEY</div>';
+    } else {
+      const authText = lang === 'zh' ? '复用本地 CLI 登录态' : 'reuses local CLI login';
+      $('#mpLines').innerHTML =
+        '<div><span class="mp-k">provider</span><span class="mp-v-green">acp</span></div>' +
+        '<div><span class="mp-k">agent</span>codebuddy --acp</div>' +
+        '<div><span class="mp-k">auth</span>' + escapeHtml(authText) + '</div>';
+    }
   }
 
   const QS_DATA = {
     zh: {
       openai: {
         web: {
-          title: '在网页里配好模型，点「填入示例」一键跑通',
+          title: '在网页里配好模型，填入示例一键跑通',
           bullets: [
             '默认 provider 是 openai-compatible：支持千问 Qwen-VL、豆包 Doubao、GPT-4o 等任意 OpenAI 兼容视觉接口',
-            'Model Family 必填，用于告诉 Midscene 坐标解析分支（如 qwen3-vl、qwen2.5-vl、doubao-seed、gpt-5 等）',
-            '「发起评审」页点「填入示例」会自动填好指向内置演示页 /demo 的 3 条需求',
+            'Model Family 必填，用来告诉 Midscene 走哪个坐标解析分支（如 qwen3-vl、qwen2.5-vl、doubao-seed、gpt-5 等）',
+            '发起评审页点填入示例会自动填好指向内置演示页 /demo 的 3 条需求',
             '需要登录的后台先跑 npm run login -- <url>，登录后关闭窗口即可保存 Cookie'
           ],
           label: 'bash · terminal',
-          code: '# 1. 克隆并安装\ngit clone https://github.com/CarlOpenLab/TraceGate.git\ncd TraceGate\nnpm install\nnpx playwright install chromium\n\n# 2. 启动本地服务（默认 http://127.0.0.1:4310）\nnpm run serve\n\n# 3. 浏览器打开 http://127.0.0.1:4310\n#    「模型配置」选 openai-compatible → 填 Base URL / API Key / Model Name / Model Family → 保存\n#    「发起评审」→ 点「填入示例」→ 点「创建评审并开始采集」'
+          code: '# 1. 克隆并安装\ngit clone https://github.com/CarlOpenLab/TraceGate.git\ncd TraceGate\nnpm install\nnpx playwright install chromium\n\n# 2. 启动本地服务（默认 http://127.0.0.1:4310）\nnpm run serve\n\n# 3. 浏览器打开 http://127.0.0.1:4310\n#   模型选 openai-compatible，填好 4 项保存\n#    发起评审 → 填入示例 → 创建评审'
         },
         cli: {
           title: '命令行发起评审，CLI 自动帮你拉起本地服务',
           bullets: [
             'CLI 连不上 127.0.0.1:4310 时会自动在后台启动本地服务（设置了 TRACEGATE_SERVER_URL 除外）',
-            '默认立即返回 reviewUrl（退出码 0），人去网页验收',
-            '加 --wait 会每 2 秒轮询直到所有需求都非 pending 且不在采集中',
-            '若超时或最终 status !== \'approved\'，进程退出码为 1（适合 CI 卡点）'
+            '默认立即打印 reviewUrl 并以退出码 0 返回，你去网页验收即可',
+            '加 --wait 会每 2 秒轮询，直到所有需求都非 pending 且不在采集中',
+            '若超时或最终 status 不是 approved，进程退出码为 1，适合放进 CI 卡点'
           ],
           label: 'bash · terminal',
           code: 'export MIDSCENE_MODEL_BASE_URL="https://dashscope.aliyuncs.com/compatible-mode/v1"\nexport MIDSCENE_MODEL_API_KEY="sk-..."\nexport MIDSCENE_MODEL_NAME="qwen3-vl-plus"\nexport MIDSCENE_MODEL_FAMILY="qwen3-vl"\n\n# 立即返回看板链接（后台自动开始采集）\nnpm run cli -- --file examples/review-request.json\n\n# 阻塞等待人工全部验收完（默认超时 30 分钟）\nnpm run cli -- --file examples/review-request.json --wait --timeout 1800000\n\n# 单条快速用法：\n# npm run cli -- --prompt "点击页面上的 Go 按钮" --url "http://127.0.0.1:4310/demo" --assert "按钮状态变为 Done"'
@@ -1077,13 +1869,13 @@
         mcp: {
           title: '挂进 Claude Code / CodeBuddy / Cursor，让 AI 自动闭环',
           bullets: [
-            'stdio 模式运行 tsx src/mcp.ts（Windows 下若报找不到 npx，把 command 改成 npx.cmd）',
+            '以 stdio 模式运行 tsx src/mcp.ts（Windows 下若报找不到 npx，把 command 改成 npx.cmd）',
             '调用工具时 MCP 会通过 ensureLocalServer() 自动检测并拉起本地 HTTP 服务',
-            '模型参数也可以由网页「模型配置」写进 data/config.json（注意：data/config.json 优先于环境变量）',
+            '模型参数也可以由网页模型配置写进 data/config.json（注意 data/config.json 优先于环境变量）',
             '下面的环境变量方式适用于未在网页保存过 openaiCompatible 字段的场景'
           ],
           label: 'mcp.json · JSON',
-          code: '{\n  "mcpServers": {\n    "tracegate": {\n      "command": "npx.cmd",\n      "args": ["tsx", "src/mcp.ts"],\n      "cwd": "D:/dev/TraceGate",\n      "env": {\n        "MIDSCENE_MODEL_BASE_URL": "https://dashscope.aliyuncs.com/compatible-mode/v1",\n        "MIDSCENE_MODEL_API_KEY": "sk-...",\n        "MIDSCENE_MODEL_NAME": "qwen3-vl-plus",\n        "MIDSCENE_MODEL_FAMILY": "qwen3-vl"\n      }\n    }\n  }\n}\n// macOS / Linux: "command": "npx"；cwd 请改成你本机的 TraceGate 绝对路径'
+          code: '{\n  "mcpServers": {\n    "tracegate": {\n      "command": "npx.cmd",\n      "args": ["tsx", "src/mcp.ts"],\n      "cwd": "/path/to/TraceGate",\n      "env": {\n        "MIDSCENE_MODEL_BASE_URL": "https://dashscope.aliyuncs.com/compatible-mode/v1",\n        "MIDSCENE_MODEL_API_KEY": "sk-...",\n        "MIDSCENE_MODEL_NAME": "qwen3-vl-plus",\n        "MIDSCENE_MODEL_FAMILY": "qwen3-vl"\n      }\n    }\n  }\n}\n// macOS / Linux: "command": "npx"；cwd 请改成你本机的 TraceGate 绝对路径'
         }
       },
       acp: {
@@ -1095,8 +1887,8 @@
             '配置优先级：单次请求参数（provider/agent） > data/config.json > 环境变量 > 默认值',
             '配置好后可运行 npm run agent:check -- --agent codebuddy 自检握手与视觉能力'
           ],
-          label: 'data/config.json · JSON（或在网页「模型配置」里选 acp）',
-          code: '{\n  "provider": "acp",\n  "acp": {\n    "agent": "codebuddy",\n    "timeoutMs": 180000\n  }\n}\n\n# 或用环境变量（当 config.json 未保存 provider / acp.agent 时生效）：\nexport TRACEGATE_PROVIDER="acp"\nexport TRACEGATE_ACP_AGENT="codebuddy"      # codebuddy / opencode / claude-code / codex\nexport TRACEGATE_ACP_TIMEOUT_MS="180000"\n\n# 自检（测试握手、文本回复、图片视觉识别）：\nnpm run agent:check -- --agent codebuddy'
+          label: 'data/config.json · JSON',
+          code: '{\n  "provider": "acp",\n  "acp": {\n    "agent": "codebuddy",\n    "timeoutMs": 180000\n  }\n}\n\n# 或用环境变量（当 config.json 未保存 provider / acp.agent 时生效）：\nexport TRACEGATE_PROVIDER="acp"\n# 可选 agent：codebuddy / opencode / claude-code / codex\nexport TRACEGATE_ACP_AGENT="codebuddy"\nexport TRACEGATE_ACP_TIMEOUT_MS="180000"\n\n# 自检（测试握手、文本回复、图片视觉识别）：\nnpm run agent:check -- --agent codebuddy'
         },
         cli: {
           title: '单次请求覆盖最省心：--provider acp --agent codebuddy',
@@ -1112,28 +1904,28 @@
         mcp: {
           title: 'MCP 参数传 provider: "acp" 或在网页切换默认 Provider',
           bullets: [
-            '注意优先级：若你已在网页「模型配置」保存过 provider，data/config.json 会覆盖 MCP 环境变量里的 TRACEGATE_PROVIDER',
-            '推荐做法 1：直接在网页「模型配置」选择 acp 并保存，一劳永逸',
+            '注意优先级：若你已在网页模型配置保存过 provider，data/config.json 会覆盖 MCP 环境变量里的 TRACEGATE_PROVIDER',
+            '推荐做法 1：直接在网页模型配置选择 acp 并保存，一劳永逸',
             '推荐做法 2：Agent 调 create_acceptance_review 时传 provider: "acp", agent: "codebuddy"（单次生效）',
-            '工具返回超时或 openai-compatible 未配置时，先用 list_agents 查看当前生效配置'
+            '工具返回超时或未配置报错时，先用 list_agents 查看当前实际生效的配置'
           ],
           label: 'mcp.json + 工具调用 · JSON',
-          code: '{\n  "mcpServers": {\n    "tracegate": {\n      "command": "npx.cmd",\n      "args": ["tsx", "src/mcp.ts"],\n      "cwd": "D:/dev/TraceGate",\n      "env": {\n        "TRACEGATE_PROVIDER": "acp",\n        "TRACEGATE_ACP_AGENT": "codebuddy"\n      }\n    }\n  }\n}\n\n// 创建单次评审时也可显式覆盖（优先级最高）：\n// create_acceptance_review({ "provider": "acp", "agent": "codebuddy", "name": "...", "url": "...", "requirements": [...] })'
+          code: '{\n  "mcpServers": {\n    "tracegate": {\n      "command": "npx.cmd",\n      "args": ["tsx", "src/mcp.ts"],\n      "cwd": "/path/to/TraceGate",\n      "env": {\n        "TRACEGATE_PROVIDER": "acp",\n        "TRACEGATE_ACP_AGENT": "codebuddy"\n      }\n    }\n  }\n}\n\n// 单次评审也可显式覆盖（优先级最高）：\n// create_acceptance_review({\n//   "provider": "acp", "agent": "codebuddy",\n//   "name": "...", "url": "...", "requirements": [...]\n// })'
         }
       }
     },
     en: {
       openai: {
         web: {
-          title: 'Configure in the browser and click “填入示例” (Load Example)',
+          title: 'Configure in the browser and load the built-in example',
           bullets: [
             'Default provider is openai-compatible: works with Qwen-VL, Doubao, GPT-4o, or any OpenAI-compatible vision endpoint',
             'Model Family is required — it tells Midscene which grounding parser to use (qwen3-vl, qwen2.5-vl, doubao-seed, gpt-5, etc.)',
-            'On Create Review, “填入示例” fills 3 sample requirements pointing to the built-in /demo page',
+            'On the Create Review page, click the example button to fill 3 sample requirements pointing to /demo',
             'For auth-gated apps, run npm run login -- <url> once and close the window to persist cookies'
           ],
           label: 'bash · terminal',
-          code: '# 1. Clone & install\ngit clone https://github.com/CarlOpenLab/TraceGate.git\ncd TraceGate\nnpm install\nnpx playwright install chromium\n\n# 2. Start local server (default http://127.0.0.1:4310)\nnpm run serve\n\n# 3. Open http://127.0.0.1:4310\n#    Model Config → openai-compatible → Base URL / API Key / Model Name / Model Family → Save\n#    Create Review → click “填入示例” (Load Example) → “创建评审并开始采集” (Create & Capture)'
+          code: '# 1. Clone & install\ngit clone https://github.com/CarlOpenLab/TraceGate.git\ncd TraceGate\nnpm install\nnpx playwright install chromium\n\n# 2. Start local server (default http://127.0.0.1:4310)\nnpm run serve\n\n# 3. Open http://127.0.0.1:4310\n#    Model Config → openai-compatible, fill 4 fields\n#    Create Review → load built-in example → Create review'
         },
         cli: {
           title: 'Run reviews from the terminal — CLI auto-starts the local server',
@@ -1141,34 +1933,34 @@
             'If 127.0.0.1:4310 is unreachable, CLI spawns src/server.ts detached automatically (unless TRACEGATE_SERVER_URL is set)',
             'By default it prints reviewUrl and exits 0 immediately; capture continues in the background',
             'Add --wait to poll every 2s until all requirements are non-pending and not capturing',
-            'Exit code is 1 if timed out or final status !== \'approved\' (great for CI gates)'
+            'Exit code is 1 if timed out or final status is not approved — handy as a CI gate'
           ],
           label: 'bash · terminal',
-          code: 'export MIDSCENE_MODEL_BASE_URL="https://dashscope.aliyuncs.com/compatible-mode/v1"\nexport MIDSCENE_MODEL_API_KEY="sk-..."\nexport MIDSCENE_MODEL_NAME="qwen3-vl-plus"\nexport MIDSCENE_MODEL_FAMILY="qwen3-vl"\n\n# Return reviewUrl immediately (auto-starts server if needed)\nnpm run cli -- --file examples/review-request.json\n\n# Block until human review finishes (default timeout 30 min)\nnpm run cli -- --file examples/review-request.json --wait --timeout 1800000\n\n# Single quick requirement:\n# npm run cli -- --prompt "Click the Go button" --url "http://127.0.0.1:4310/demo" --assert "Button shows Done"'
+          code: 'export MIDSCENE_MODEL_BASE_URL="https://dashscope.aliyuncs.com/compatible-mode/v1"\nexport MIDSCENE_MODEL_API_KEY="sk-..."\nexport MIDSCENE_MODEL_NAME="qwen3-vl-plus"\nexport MIDSCENE_MODEL_FAMILY="qwen3-vl"\n\n# Return reviewUrl immediately (auto-starts server if needed)\nnpm run cli -- --file examples/review-request.json\n\n# Block until human review finishes (default timeout 30 min)\nnpm run cli -- --file examples/review-request.json --wait --timeout 1800000\n\n# Single quick requirement:\n# npm run cli -- --prompt "Click the Go button" \n#   --url "http://127.0.0.1:4310/demo" --assert "Button shows Done"'
         },
         mcp: {
           title: 'Plug into Claude Code, CodeBuddy, or Cursor for an automated loop',
           bullets: [
             'Runs tsx src/mcp.ts over stdio (use npx.cmd on Windows if bare npx cannot be spawned)',
             'MCP auto-starts the local HTTP server via ensureLocalServer() when tools are called',
-            'You can also save model settings in the web UI into data/config.json (note: config.json beats env vars)',
+            'You can also save model settings in the web UI into data/config.json (config.json beats env vars)',
             'The env-var setup below applies when openaiCompatible is not already saved in data/config.json'
           ],
           label: 'mcp.json · JSON',
-          code: '{\n  "mcpServers": {\n    "tracegate": {\n      "command": "npx.cmd",\n      "args": ["tsx", "src/mcp.ts"],\n      "cwd": "D:/dev/TraceGate",\n      "env": {\n        "MIDSCENE_MODEL_BASE_URL": "https://dashscope.aliyuncs.com/compatible-mode/v1",\n        "MIDSCENE_MODEL_API_KEY": "sk-...",\n        "MIDSCENE_MODEL_NAME": "qwen3-vl-plus",\n        "MIDSCENE_MODEL_FAMILY": "qwen3-vl"\n      }\n    }\n  }\n}\n// macOS / Linux: use "command": "npx" and set "cwd" to your absolute TraceGate path.'
+          code: '{\n  "mcpServers": {\n    "tracegate": {\n      "command": "npx.cmd",\n      "args": ["tsx", "src/mcp.ts"],\n      "cwd": "/path/to/TraceGate",\n      "env": {\n        "MIDSCENE_MODEL_BASE_URL": "https://dashscope.aliyuncs.com/compatible-mode/v1",\n        "MIDSCENE_MODEL_API_KEY": "sk-...",\n        "MIDSCENE_MODEL_NAME": "qwen3-vl-plus",\n        "MIDSCENE_MODEL_FAMILY": "qwen3-vl"\n      }\n    }\n  }\n}\n// macOS / Linux: use "command": "npx" and set "cwd" to your absolute TraceGate path.'
         }
       },
       acp: {
         web: {
-          title: 'Use your already-logged-in coding CLI as the brain — no vision API bill',
+          title: 'Use your already-logged-in coding CLI as the brain',
           bullets: [
             'Built-in presets: codebuddy (codebuddy --acp), opencode (opencode acp), claude-code, codex (Zed ACP adapters)',
             'src/acp.ts bridges Midscene inference requests (with screenshots) to the ACP child process',
             'Priority: per-request (provider/agent) > data/config.json > environment variables > defaults',
             'Verify handshake, text, and vision with npm run agent:check -- --agent codebuddy'
           ],
-          label: 'data/config.json · JSON (or select acp in Model Config tab)',
-          code: '{\n  "provider": "acp",\n  "acp": {\n    "agent": "codebuddy",\n    "timeoutMs": 180000\n  }\n}\n\n# Environment variables (used only when config.json has no saved provider / acp.agent):\nexport TRACEGATE_PROVIDER="acp"\nexport TRACEGATE_ACP_AGENT="codebuddy"      # codebuddy / opencode / claude-code / codex\nexport TRACEGATE_ACP_TIMEOUT_MS="180000"\n\n# Self-check (handshake, text reply, image vision):\nnpm run agent:check -- --agent codebuddy'
+          label: 'data/config.json · JSON',
+          code: '{\n  "provider": "acp",\n  "acp": {\n    "agent": "codebuddy",\n    "timeoutMs": 180000\n  }\n}\n\n# Env vars (only when config.json has no saved provider):\nexport TRACEGATE_PROVIDER="acp"\n# Agents: codebuddy / opencode / claude-code / codex\nexport TRACEGATE_ACP_AGENT="codebuddy"\nexport TRACEGATE_ACP_TIMEOUT_MS="180000"\n\n# Self-check (handshake, text reply, image vision):\nnpm run agent:check -- --agent codebuddy'
         },
         cli: {
           title: 'Cleanest override: --provider acp --agent codebuddy per command',
@@ -1190,7 +1982,7 @@
             'Use the list_agents MCP tool anytime to inspect which provider is currently effective'
           ],
           label: 'mcp.json + tool call · JSON',
-          code: '{\n  "mcpServers": {\n    "tracegate": {\n      "command": "npx.cmd",\n      "args": ["tsx", "src/mcp.ts"],\n      "cwd": "D:/dev/TraceGate",\n      "env": {\n        "TRACEGATE_PROVIDER": "acp",\n        "TRACEGATE_ACP_AGENT": "codebuddy"\n      }\n    }\n  }\n}\n\n// Per-board override (highest priority):\n// create_acceptance_review({ "provider": "acp", "agent": "codebuddy", "name": "...", "url": "...", "requirements": [...] })'
+          code: '{\n  "mcpServers": {\n    "tracegate": {\n      "command": "npx.cmd",\n      "args": ["tsx", "src/mcp.ts"],\n      "cwd": "/path/to/TraceGate",\n      "env": {\n        "TRACEGATE_PROVIDER": "acp",\n        "TRACEGATE_ACP_AGENT": "codebuddy"\n      }\n    }\n  }\n}\n\n// Per-board override (highest priority):\n// create_acceptance_review({\n//   "provider": "acp", "agent": "codebuddy",\n//   "name": "...", "url": "...", "requirements": [...]\n// })'
         }
       }
     }
@@ -1199,23 +1991,31 @@
   function renderQs() {
     const d = QS_DATA[lang][provider][mode];
     $$('#providerSeg button').forEach(function (b) {
-      b.classList.toggle('active', b.getAttribute('data-provider') === provider);
+      const on = b.getAttribute('data-provider') === provider;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     $$('#modeSeg button').forEach(function (b) {
-      b.classList.toggle('active', b.getAttribute('data-mode') === mode);
+      const on = b.getAttribute('data-mode') === mode;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     $('#qsTitle').textContent = d.title;
-    $('#qsBullets').innerHTML = d.bullets.map(function (x) { return '<li>' + escapeHtml(x) + '</li>'; }).join('');
+    $('#qsBullets').innerHTML = d.bullets.map(function (x) {
+      const safe = escapeHtml(x).replace(/&lt;(.*?)&gt;/g, '<code style="font-size:0.88em;background:#f0efe9;padding:1px 4px;border-radius:4px">&lt;$1&gt;</code>');
+      return '<li>' + safe + '</li>';
+    }).join('');
     $('#codeLabel').textContent = d.label;
-    $('#codeBody').textContent = d.code;
+    $('#codeLabel').title = d.label;
+    $('#codeBody').innerHTML = highlightCode(d.code);
   }
 
   function applyLang(next, persist) {
     lang = next;
     document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
     document.title = lang === 'zh'
-      ? 'TraceGate — AI 取证 · 人来验收的逐需求看板 | Midscene & MCP'
-      : 'TraceGate — AI executes. Humans approve. | Midscene & MCP Review Board';
+      ? 'TraceGate — AI 改完界面，看过证据再合并 | Midscene & MCP 验收看板'
+      : 'TraceGate — See what AI changed before you merge it. | Midscene & MCP Review Board';
 
     $$('[data-i18n]').forEach(function (el) {
       const key = el.getAttribute('data-i18n');
@@ -1223,15 +2023,19 @@
       if (typeof val === 'string') el.innerHTML = val;
     });
 
+    $('#heroAvatar').textContent = lang === 'zh' ? '兰' : 'L';
     $('#langBtn').textContent = t('ui.langBtn');
     $('#copyBtn').textContent = t('ui.copy');
     $('#stepCopyBtn').textContent = t('ui.copy');
     $('#archImg').src = lang === 'zh' ? './assets/architecture.svg' : './assets/architecture.en.svg';
+    $('#archWrap').setAttribute('aria-label', lang === 'zh' ? '查看架构图大图' : 'Enlarge architecture diagram');
+    $('#baRange').setAttribute('aria-label', lang === 'zh' ? '拖动对比修复前后截图' : 'Before and after comparison slider');
     const readmeHref = lang === 'zh'
       ? 'https://github.com/CarlOpenLab/TraceGate/blob/main/README.md'
       : 'https://github.com/CarlOpenLab/TraceGate/blob/main/README.en.md';
     $('#readmeLink').href = readmeHref;
     $('#ctaReadmeLink').href = readmeHref;
+    $('#faqReadmeLink').href = readmeHref;
 
     if (persist) {
       try { localStorage.setItem('tg-lang', lang); } catch (e) {}
@@ -1245,20 +2049,30 @@
     renderBoard();
     renderStep();
     renderQs();
+    renderVd();
+    renderMp();
   }
 
   function openModal(html) {
+    lastFocused = document.activeElement;
     $('#modalContent').innerHTML = html;
     $('#modalBackdrop').classList.add('open');
     document.body.style.overflow = 'hidden';
+    try { $('#modalClose').focus({ preventScroll: true }); } catch (e) {}
   }
 
   function closeModal() {
+    const bd = $('#modalBackdrop');
+    if (!bd.classList.contains('open')) return;
     const v = $('#modalContent video');
     if (v) { try { v.pause(); } catch (e) {} }
-    $('#modalBackdrop').classList.remove('open');
+    bd.classList.remove('open');
     $('#modalContent').innerHTML = '';
     document.body.style.overflow = '';
+    if (lastFocused && typeof lastFocused.focus === 'function') {
+      try { lastFocused.focus({ preventScroll: true }); } catch (e) {}
+    }
+    lastFocused = null;
   }
 
   function copyText(text) {
@@ -1288,6 +2102,11 @@
       actOnCard(Number(actBtn.getAttribute('data-idx')), actBtn.getAttribute('data-act') === 'approve' ? 'approved' : 'rejected');
       return;
     }
+    const vdBtn = e.target.closest('.vd-seg button[data-vd]');
+    if (vdBtn) { vdState = vdBtn.getAttribute('data-vd'); renderVd(); return; }
+    const mpBtn = e.target.closest('.mp-seg button[data-mp]');
+    if (mpBtn) { mpState = mpBtn.getAttribute('data-mp'); renderMp(); return; }
+
     const vidBtn = e.target.closest('[data-video]');
     if (vidBtn) {
       const src = vidBtn.getAttribute('data-video');
@@ -1296,12 +2115,20 @@
     }
     const zoomEl = e.target.closest('[data-zoom]');
     if (zoomEl) {
-      openModal('<img src="' + zoomEl.getAttribute('data-zoom') + '" style="width:100%;border-radius:10px" alt="preview" />');
+      openModal('<img src="' + zoomEl.getAttribute('data-zoom') + '" style="width:100%;display:block" alt="preview" />');
       return;
     }
-    const lb = e.target.closest('[data-lightbox]');
-    if (lb) {
-      openModal('<img src="' + lb.getAttribute('data-lightbox') + '" style="width:100%;border-radius:10px" alt="preview" />');
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeModal();
+    if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.getAttribute && e.target.getAttribute('data-zoom') && e.target.getAttribute('role') === 'button') {
+      e.preventDefault();
+      openModal('<img src="' + e.target.getAttribute('data-zoom') + '" style="width:100%;display:block" alt="preview" />');
+    }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.id === 'archWrap') {
+      e.preventDefault();
+      openModal('<img src="' + $('#archImg').getAttribute('src') + '" alt="architecture" />');
     }
   });
 
@@ -1312,10 +2139,18 @@
     }
   });
 
+  $('#baRange').addEventListener('input', function (e) {
+    $('#baWrap').style.setProperty('--pos', e.target.value + '%');
+  });
+
   $$('.pg-tab').forEach(function (btn) {
     btn.addEventListener('click', function () {
       const key = btn.getAttribute('data-pg');
-      $$('.pg-tab').forEach(function (b) { b.classList.toggle('active', b === btn); });
+      $$('.pg-tab').forEach(function (b) {
+        const on = b === btn;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
       $$('.pg-panel').forEach(function (p) { p.classList.toggle('active', p.id === 'pg-' + key); });
     });
   });
@@ -1334,12 +2169,15 @@
   $('#copyBtn').addEventListener('click', function () { copyText($('#codeBody').textContent); });
   $('#stepCopyBtn').addEventListener('click', function () { copyText($('#stepCodeBody').textContent); });
   $('#archWrap').addEventListener('click', function () {
-    openModal('<img src="' + $('#archImg').getAttribute('src') + '" style="width:100%;background:#fff" alt="architecture" />');
+    openModal('<img src="' + $('#archImg').getAttribute('src') + '" alt="architecture" />');
   });
 
   $('#modalClose').addEventListener('click', closeModal);
   $('#modalBackdrop').addEventListener('click', function (e) { if (e.target === $('#modalBackdrop')) closeModal(); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+
+  window.addEventListener('scroll', function () {
+    $('#topbar').classList.toggle('scrolled', window.scrollY > 8);
+  }, { passive: true });
 
   let initialLang = null;
   try {

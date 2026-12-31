@@ -8,11 +8,11 @@
     <a href="https://carlopenlab.github.io/TraceGate/">在线落地页</a>
   </p>
   <p>
-    <img alt="Node.js" src="https://img.shields.io/badge/Node.js-%5E20.19%20%7C%20%5E22.12%20%7C%20%3E%3D24-339933?logo=node.js&logoColor=white" />
-    <img alt="Midscene" src="https://img.shields.io/badge/Midscene-1.21-4f46e5" />
-    <img alt="Playwright" src="https://img.shields.io/badge/Playwright-1.66-2EAD33" />
-    <img alt="MCP Ready" src="https://img.shields.io/badge/MCP-Ready-0d9488" />
-    <img alt="ACP + OpenAI Compatible" src="https://img.shields.io/badge/Providers-ACP%20%7C%20OpenAI--compatible-3b82f6" />
+    <img alt="Node.js" src="https://img.shields.io/badge/Node.js-%5E20.19%20%7C%20%5E22.12%20%7C%20%3E%3D24-171916?style=flat-square" />
+    <img alt="Midscene" src="https://img.shields.io/badge/Midscene-1.21-0d6a4c?style=flat-square" />
+    <img alt="Playwright" src="https://img.shields.io/badge/Playwright-1.66-171916?style=flat-square" />
+    <img alt="MCP Ready" src="https://img.shields.io/badge/MCP-Ready-0d6a4c?style=flat-square" />
+    <img alt="ACP + OpenAI Compatible" src="https://img.shields.io/badge/Providers-ACP%20%7C%20OpenAI--compatible-4a4f47?style=flat-square" />
   </p>
 </div>
 

@@ -1,124 +1,116 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#f8fafc"/>
-      <stop offset="100%" stop-color="#f1f5f9"/>
-    </linearGradient>
-    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
-      <path d="M0,1 L9,5 L0,9 z" fill="#64748b"/>
+    <marker id="arrInk" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+      <path d="M0,1 L8,4.5 L0,8" fill="none" stroke="#5c645d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
-    <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
-      <path d="M0,1 L9,5 L0,9 z" fill="#2563eb"/>
+    <marker id="arrRed" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+      <path d="M0,1 L8,4.5 L0,8" fill="none" stroke="#c93a1e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
   </defs>
 
-  <rect x="1" y="1" width="1198" height="638" rx="20" fill="url(#bg)" stroke="#e2e8f0" stroke-width="2"/>
+  <rect x="0.5" y="0.5" width="1199" height="639" rx="12" fill="#fafaf8" stroke="#e4e2d9"/>
+  <text x="28" y="30" font-size="14" font-weight="600" fill="#181a17">验收闭环 · 数据流与本地落盘</text>
+  <text x="1172" y="29" text-anchor="end" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11.5" fill="#6b736c">data/recordings/&lt;reviewId&gt;/manifest.json</text>
+  <line x1="0" y1="48" x2="1200" y2="48" stroke="#eae8e0"/>
 
-  <!-- Card 1 -->
-  <rect x="30" y="36" width="250" height="206" rx="14" fill="#ffffff" stroke="#dbeafe" stroke-width="1.5"/>
-  <rect x="30" y="36" width="250" height="6" rx="3" fill="#2563eb"/>
-  <circle cx="58" cy="70" r="14" fill="#eff6ff"/>
-  <text x="58" y="75" text-anchor="middle" font-size="14" font-weight="700" fill="#2563eb">1</text>
-  <text x="80" y="75" font-size="18" font-weight="700" fill="#0f172a">发起需求评审</text>
-  <text x="52" y="102" font-size="12" fill="#64748b">Create Review · 拆解为 requirements[]</text>
-  <text x="52" y="132" font-size="13.5" fill="#334155">• Web「发起评审」表单 / JSON</text>
-  <text x="52" y="156" font-size="13.5" fill="#334155">• CLI --file / --prompt</text>
-  <text x="52" y="180" font-size="13" fill="#334155">• MCP create_acceptance_review</text>
-  <rect x="50" y="198" width="210" height="28" rx="14" fill="#eff6ff"/>
-  <text x="155" y="216" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1d4ed8">立即返回 reviewUrl（HTTP 202）</text>
+  <!-- Stage 1 -->
+  <rect x="28" y="68" width="262" height="250" rx="10" fill="#ffffff" stroke="#e4e2d9"/>
+  <rect x="44" y="86" width="24" height="24" rx="6" fill="#f2f1ec"/>
+  <text x="56" y="103" text-anchor="middle" font-size="13" font-weight="600" fill="#4a524c">1</text>
+  <text x="78" y="104" font-size="17" font-weight="600" fill="#181a17">提交需求列表</text>
+  <text x="44" y="138" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11.5" fill="#6b736c">POST /api/reviews</text>
+  <line x1="44" y1="154" x2="274" y2="154" stroke="#efede7"/>
+  <text x="44" y="182" font-size="12.5" fill="#4a524c">requirements[] 支持 1～100 条</text>
+  <text x="44" y="208" font-size="12.5" fill="#4a524c">每条独立 title / prompt / assert</text>
+  <text x="44" y="234" font-size="12.5" fill="#4a524c">可附设计稿与修复前参考图</text>
+  <path d="M29 268 H289 V309 Q289 317 281 317 H37 Q29 317 29 309 Z" fill="#f6f5f1"/>
+  <line x1="29" y1="268" x2="289" y2="268" stroke="#eae8e0"/>
+  <text x="159" y="298" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11.5" fill="#181a17">HTTP 202 · 立即返回 reviewUrl</text>
 
-  <line x1="286" y1="139" x2="312" y2="139" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="294" y1="193" x2="312" y2="193" stroke="#5c645d" stroke-width="1.5" marker-end="url(#arrInk)"/>
 
-  <!-- Card 2 -->
-  <rect x="320" y="36" width="250" height="206" rx="14" fill="#ffffff" stroke="#e0e7ff" stroke-width="1.5"/>
-  <rect x="320" y="36" width="250" height="6" rx="3" fill="#4f46e5"/>
-  <circle cx="348" cy="70" r="14" fill="#eef2ff"/>
-  <text x="348" y="75" text-anchor="middle" font-size="14" font-weight="700" fill="#4f46e5">2</text>
-  <text x="370" y="75" font-size="18" font-weight="700" fill="#0f172a">后台串行采集</text>
-  <text x="342" y="102" font-size="12" fill="#64748b">Midscene + Playwright Chromium</text>
-  <text x="342" y="132" font-size="13.5" fill="#334155">• 共享 Profile，自动复用登录态</text>
-  <text x="342" y="156" font-size="13.5" fill="#334155">• act(prompt) 执行自然语言操作</text>
-  <text x="342" y="180" font-size="13.5" fill="#334155">• assert(acceptance) 参考断言</text>
-  <rect x="340" y="198" width="210" height="28" rx="14" fill="#eef2ff"/>
-  <text x="445" y="216" text-anchor="middle" font-size="12.5" font-weight="600" fill="#4338ca">逐条生成截图 .png / 录屏 .webm</text>
+  <!-- Stage 2 -->
+  <rect x="318" y="68" width="262" height="250" rx="10" fill="#ffffff" stroke="#e4e2d9"/>
+  <rect x="334" y="86" width="24" height="24" rx="6" fill="#f2f1ec"/>
+  <text x="346" y="103" text-anchor="middle" font-size="13" font-weight="600" fill="#4a524c">2</text>
+  <text x="368" y="104" font-size="17" font-weight="600" fill="#181a17">后台串行取证</text>
+  <text x="334" y="138" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11.5" fill="#6b736c">Midscene act() / assert()</text>
+  <line x1="334" y1="154" x2="564" y2="154" stroke="#efede7"/>
+  <text x="334" y="182" font-size="12.5" fill="#4a524c">共享 Profile 自动复用登录态</text>
+  <text x="334" y="208" font-size="12.5" fill="#4a524c">队列串行执行，避免抢占锁</text>
+  <text x="334" y="234" font-size="12.5" fill="#4a524c">每条需求新开页面独立采集</text>
+  <path d="M319 268 H579 V309 Q579 317 571 317 H327 Q319 317 319 309 Z" fill="#f6f5f1"/>
+  <line x1="319" y1="268" x2="579" y2="268" stroke="#eae8e0"/>
+  <text x="449" y="298" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11.5" fill="#181a17">.png 截图 + .webm 录屏</text>
 
-  <line x1="576" y1="139" x2="602" y2="139" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="584" y1="193" x2="602" y2="193" stroke="#5c645d" stroke-width="1.5" marker-end="url(#arrInk)"/>
 
-  <!-- Card 3 -->
-  <rect x="610" y="36" width="250" height="206" rx="14" fill="#ffffff" stroke="#ccfbf1" stroke-width="1.5"/>
-  <rect x="610" y="36" width="250" height="6" rx="3" fill="#0d9488"/>
-  <circle cx="638" cy="70" r="14" fill="#f0fdfa"/>
-  <text x="638" y="75" text-anchor="middle" font-size="14" font-weight="700" fill="#0d9488">3</text>
-  <text x="660" y="75" font-size="18" font-weight="700" fill="#0f172a">人工看板验收</text>
-  <text x="632" y="102" font-size="12" fill="#64748b">Human Sign-off · Artideck 风格看板</text>
-  <text x="632" y="132" font-size="13.5" fill="#334155">• 参考稿 / Before / 截图 / 视频同屏</text>
-  <text x="632" y="156" font-size="13.5" fill="#334155">• 逐条「通过 / 驳回 / 评论」</text>
-  <text x="632" y="180" font-size="13.5" fill="#334155">• AI 断言仅作参考，人来拍板</text>
-  <rect x="630" y="198" width="210" height="28" rx="14" fill="#f0fdfa"/>
-  <text x="735" y="216" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f766e">MCP wait_for_acceptance_review</text>
+  <!-- Stage 3 (human review highlighted) -->
+  <rect x="608" y="68" width="262" height="250" rx="10" fill="#ffffff" stroke="#e8b9ad" stroke-width="1.3"/>
+  <rect x="624" y="86" width="24" height="24" rx="6" fill="#fcece8"/>
+  <text x="636" y="103" text-anchor="middle" font-size="13" font-weight="600" fill="#c93a1e">3</text>
+  <text x="658" y="104" font-size="17" font-weight="600" fill="#181a17">人工看板验收</text>
+  <text x="624" y="138" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11.5" fill="#6b736c">wait_for_acceptance_review</text>
+  <line x1="624" y1="154" x2="854" y2="154" stroke="#efede7"/>
+  <text x="624" y="182" font-size="12.5" fill="#4a524c">参考稿 / Before / 实拍 / 录屏</text>
+  <text x="624" y="208" font-size="12.5" fill="#4a524c">逐条通过、驳回、写评论</text>
+  <text x="624" y="234" font-size="12.5" fill="#4a524c">AI 断言仅作右上角参考徽标</text>
+  <path d="M609 268 H869 V309 Q869 317 861 317 H617 Q609 317 609 309 Z" fill="#fcece8"/>
+  <line x1="609" y1="268" x2="869" y2="268" stroke="#f3cfc6"/>
+  <text x="739" y="298" text-anchor="middle" font-size="12" font-weight="600" fill="#b8331a">verdict 由人写入，AI 不代签</text>
 
-  <line x1="866" y1="139" x2="892" y2="139" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="874" y1="193" x2="892" y2="193" stroke="#5c645d" stroke-width="1.5" marker-end="url(#arrInk)"/>
 
-  <!-- Card 4 -->
-  <rect x="900" y="36" width="250" height="206" rx="14" fill="#ffffff" stroke="#dcfce7" stroke-width="1.5"/>
-  <rect x="900" y="36" width="250" height="6" rx="3" fill="#16a34a"/>
-  <circle cx="928" cy="70" r="14" fill="#f0fdf4"/>
-  <text x="928" y="75" text-anchor="middle" font-size="14" font-weight="700" fill="#16a34a">4</text>
-  <text x="950" y="75" font-size="18" font-weight="700" fill="#0f172a">定向重跑闭环</text>
-  <text x="922" y="102" font-size="12" fill="#64748b">Targeted Rerun · 修完再验</text>
-  <text x="922" y="132" font-size="13.5" fill="#334155">• 一键重跑驳回项或指定 ids</text>
-  <text x="922" y="156" font-size="13.5" fill="#334155">• 旧证据自动归档到 history</text>
-  <text x="922" y="180" font-size="13.5" fill="#334155">• 新版本 round +1，结论重置</text>
-  <rect x="920" y="198" width="210" height="28" rx="14" fill="#f0fdf4"/>
-  <text x="1025" y="216" text-anchor="middle" font-size="12.5" font-weight="600" fill="#15803d">全部 approved → 验收通过</text>
+  <!-- Stage 4 -->
+  <rect x="898" y="68" width="262" height="250" rx="10" fill="#ffffff" stroke="#e4e2d9"/>
+  <rect x="914" y="86" width="24" height="24" rx="6" fill="#f2f1ec"/>
+  <text x="926" y="103" text-anchor="middle" font-size="13" font-weight="600" fill="#4a524c">4</text>
+  <text x="948" y="104" font-size="17" font-weight="600" fill="#181a17">定向重跑闭环</text>
+  <text x="914" y="138" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11.5" fill="#6b736c">rerun_acceptance_review</text>
+  <line x1="914" y1="154" x2="1144" y2="154" stroke="#efede7"/>
+  <text x="914" y="182" font-size="12.5" fill="#4a524c">默认只重跑 rejected 的条目</text>
+  <text x="914" y="208" font-size="12.5" fill="#4a524c">也可传 ids 指定任意条目</text>
+  <text x="914" y="234" font-size="12.5" fill="#4a524c">评论保留，直到全部 approved</text>
+  <path d="M899 268 H1159 V309 Q1159 317 1151 317 H907 Q899 317 899 309 Z" fill="#f6f5f1"/>
+  <line x1="899" y1="268" x2="1159" y2="268" stroke="#eae8e0"/>
+  <text x="1029" y="298" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11.5" fill="#181a17">round +1 · 旧轮次归档 history[]</text>
 
   <!-- Feedback loop -->
-  <path d="M1025 242 L1025 278 L445 278 L445 248" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrowBlue)"/>
-  <rect x="515" y="263" width="440" height="30" rx="15" fill="#eff6ff" stroke="#bfdbfe"/>
-  <text x="735" y="283" text-anchor="middle" font-size="13" font-weight="600" fill="#1d4ed8">开发者按评论改代码后重跑 · Fix &amp; rerun rejected items only</text>
+  <path d="M1029 318 L1029 346 L449 346 L449 322" fill="none" stroke="#c93a1e" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrRed)"/>
+  <rect x="589" y="331" width="300" height="30" rx="15" fill="#fdf3f0" stroke="#f3cfc6"/>
+  <text x="739" y="351" text-anchor="middle" font-size="12" font-weight="500" fill="#b8331a">Agent 读取批注改代码 → 只重跑驳回项</text>
 
-  <!-- Bottom Left: Providers -->
-  <rect x="30" y="314" width="555" height="296" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
-  <text x="54" y="352" font-size="16" font-weight="700" fill="#0f172a">可插拔推理大脑（Provider）</text>
+  <!-- Providers -->
+  <rect x="28" y="380" width="560" height="232" rx="10" fill="#ffffff" stroke="#e4e2d9"/>
+  <text x="46" y="411" font-size="14" font-weight="600" fill="#181a17">推理大脑（可插拔 Provider）</text>
 
-  <rect x="50" y="368" width="515" height="108" rx="10" fill="#eff6ff" stroke="#bfdbfe"/>
-  <text x="68" y="398" font-size="15" font-weight="700" fill="#1e3a8a">openai-compatible（默认）</text>
-  <text x="68" y="423" font-size="13" fill="#334155">Midscene 原生直连任意 OpenAI 兼容视觉模型接口</text>
-  <text x="68" y="450" font-family="ui-monospace, Consolas, monospace" font-size="11.5" fill="#1d4ed8">MIDSCENE_MODEL_BASE_URL / API_KEY / NAME / FAMILY</text>
+  <rect x="44" y="426" width="528" height="72" rx="8" fill="#f8f7f4" stroke="#eceae2"/>
+  <text x="60" y="453" font-size="14.5" font-weight="600" fill="#181a17">openai-compatible（默认）</text>
+  <text x="556" y="452" text-anchor="end" font-size="12" fill="#6b736c">Midscene 原生客户端</text>
+  <text x="60" y="480" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11" fill="#4a524c">MIDSCENE_MODEL_BASE_URL / API_KEY / NAME / FAMILY</text>
 
-  <rect x="50" y="488" width="515" height="104" rx="10" fill="#f5f3ff" stroke="#ddd6fe"/>
-  <text x="68" y="518" font-size="15" font-weight="700" fill="#4c1d95">acp · 本地 ACP Agent 当大脑</text>
-  <text x="68" y="543" font-size="13" fill="#334155">codebuddy · opencode · claude-code · codex · 自定义命令</text>
-  <text x="68" y="568" font-size="12" fill="#6d28d9">src/acp.ts 将 Midscene 推理桥接到 ACP 协议（含视觉图片）</text>
+  <rect x="44" y="510" width="528" height="88" rx="8" fill="#f8f7f4" stroke="#eceae2"/>
+  <text x="60" y="537" font-size="14.5" font-weight="600" fill="#181a17">acp（本地 Agent 当大脑）</text>
+  <text x="556" y="536" text-anchor="end" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11" fill="#6b736c">src/acp.ts</text>
+  <text x="60" y="561" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11.5" fill="#4a524c">codebuddy · opencode · claude-code · codex</text>
+  <text x="60" y="584" font-size="11.5" fill="#6b736c">复用本地 CLI 的订阅与登录态，无需额外视觉 API Key</text>
 
-  <!-- Bottom Right: Artifacts -->
-  <rect x="610" y="314" width="540" height="296" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
-  <text x="634" y="352" font-size="16" font-weight="700" fill="#0f172a">持久化证据与交付物</text>
-  <text x="834" y="351" font-family="ui-monospace, Consolas, monospace" font-size="12" fill="#64748b">data/recordings/&lt;reviewId&gt;/</text>
+  <!-- Artifacts -->
+  <rect x="612" y="380" width="560" height="232" rx="10" fill="#ffffff" stroke="#e4e2d9"/>
+  <text x="630" y="411" font-size="14" font-weight="600" fill="#181a17">本地落盘产物（每条需求独立归档）</text>
 
-  <g font-size="13" fill="#0f172a">
-    <rect x="630" y="370" width="240" height="48" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
-    <text x="646" y="399" font-family="ui-monospace, Consolas, monospace" font-size="12.5" font-weight="600">&lt;reqId&gt;-rN.png</text>
-    <text x="878" y="399" text-anchor="end" font-size="12" fill="#64748b" dx="-12">终态截图</text>
-
-    <rect x="890" y="370" width="240" height="48" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
-    <text x="906" y="399" font-family="ui-monospace, Consolas, monospace" font-size="12.5" font-weight="600">&lt;reqId&gt;-rN.webm</text>
-
-    <rect x="630" y="430" width="240" height="48" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
-    <text x="646" y="459" font-family="ui-monospace, Consolas, monospace" font-size="12.5" font-weight="600">report.html</text>
-    <text x="858" y="459" text-anchor="end" font-size="12" fill="#64748b">Midscene 回放</text>
-
-    <rect x="890" y="430" width="240" height="48" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
-    <text x="906" y="459" font-family="ui-monospace, Consolas, monospace" font-size="12.5" font-weight="600">changes.md</text>
-    <text x="1118" y="459" text-anchor="end" font-size="12" fill="#64748b">验收文档</text>
-
-    <rect x="630" y="490" width="240" height="48" rx="8" style="" fill="#f8fafc" stroke="#e2e8f0"/>
-    <text x="646" y="519" font-family="ui-monospace, Consolas, monospace" font-size="12.5" font-weight="600">case.yaml</text>
-    <text x="858" y="519" text-anchor="end" font-size="12" fill="#64748b">可复现用例</text>
-
-    <rect x="890" y="490" width="240" height="48" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
-    <text x="906" y="519" font-family="ui-monospace, Consolas, monospace" font-size="12.5" font-weight="600">manifest.json</text>
+  <rect x="628" y="426" width="528" height="172" rx="8" fill="#1c1e1b"/>
+  <g font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11.5">
+    <text x="646" y="452" font-weight="700" fill="#f5f5f2">&lt;reviewId&gt;/</text>
+    <text x="646" y="477" fill="#e6e8e2">  manifest.json          </text>
+    <text x="866" y="477" fill="#8fb59c"># verdict 与 history 唯一事实源</text>
+    <text x="646" y="502" fill="#e6e8e2">  &lt;id&gt;-r1.png / .webm  </text>
+    <text x="866" y="502" fill="#8fb59c"># 截图与录屏（按轮次命名）</text>
+    <text x="646" y="527" fill="#e6e8e2">  ref-*.png / before-*   </text>
+    <text x="866" y="527" fill="#8fb59c"># 本地参考图自动复制入档</text>
+    <text x="646" y="552" fill="#e6e8e2">  report.html            </text>
+    <text x="866" y="552" fill="#8fb59c"># Midscene 操作过程回放</text>
+    <text x="646" y="577" fill="#e6e8e2">  changes.md / case.yaml </text>
+    <text x="866" y="577" fill="#8fb59c"># Markdown 报告与 YAML 用例</text>
   </g>
-  <text x="634" y="575" font-size="12.5" fill="#64748b">补充说明：本地图片路径 referenceImage / beforeImage 会自动复制到记录目录</text>
-  <text x="634" y="596" font-size="12.5" fill="#64748b">（ref-*.png / before-*.png）；CLI 与 MCP 在本地服务未启动时自动拉起。</text>
 </svg>
