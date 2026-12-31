@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TraceGate — AI 取证 · 人来验收的逐需求看板 | Midscene &amp; MCP</title>
+  <meta name="description" content="TraceGate: AI 驱动浏览器逐需求操作并产出截图与录屏，人在验收看板上对照参考稿逐条通过或驳回，定向重跑形成闭环。支持 OpenAI 兼容视觉模型、本地 ACP Agent 与 MCP 接入。" />
+  <meta property="og:title" content="TraceGate — AI executes. Humans approve." />
+  <meta property="og:description" content="Requirement-by-requirement screenshot & video acceptance review board powered by Midscene, MCP, ACP and OpenAI-compatible vision models." />
+  <meta property="og:image" content="https://raw.githubusercontent.com/CarlOpenLab/TraceGate/main/docs/assets/board.png" />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="./assets/logo.svg" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-2: #334155;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --green-soft: #dcfce7;
+      --red-soft: #fee2e2;
+      --amber-soft: #fef3c7;
+      --radius: 16px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 12px 32px -12px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04);
+      --shadow-lg: 0 30px 80px -20px rgba(37, 99, 235, 0.2), 0 12px 28px -12px rgba(15, 23, 42, 0.12);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+    body {
+      margin: 0; color: var(--text); background: var(--bg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased; line-height: 1.65;
+    }
+    a { color: inherit; text-decoration: none; }
+    img { max-width: 100%; display: block; }
+    button { font: inherit; cursor: pointer; }
+    code { font-family: var(--mono); font-size: 0.9em; background: #f1f5f9; color: #1e40af; padding: 2px 6px; border-radius: 6px; }
+    .container { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      backdrop-filter: saturate(180%) blur(14px); background: rgba(248, 250, 252, 0.85);
+      border-bottom: 1px solid rgba(226, 232, 240, 0.85);
+    }
+    .topbar-inner { display: flex; align-items: center; justify-content: space-between; height: 70px; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 11px; font-weight: 800; font-size: 20px; letter-spacing: -0.02em; }
+    .brand img { width: 34px; height: 34px; }
+    .nav-links { display: flex; align-items: center; gap: 24px; font-size: 14px; font-weight: 500; color: var(--text-2); }
+    .nav-links a:hover { color: var(--primary); }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .lang-btn {
+      border: 1px solid var(--border); background: #fff; color: var(--text-2);
+      padding: 7px 13px; border-radius: 999px; font-size: 13px; font-weight: 600; transition: .15s;
+    }
+    .lang-btn:hover { border-color: #cbd5e1; background: #f8fafc; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      border-radius: 10px; font-weight: 600; font-size: 14px; padding: 10px 18px;
+      border: 1px solid transparent; transition: transform .15s, box-shadow .15s, background .15s, border-color .15s;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 8px 20px -8px rgba(37,99,235,.55); }
+    .btn-primary:hover { background: var(--primary-dark); transform: translateY(-1px); }
+    .btn-primary:disabled { background: #94a3b8; box-shadow: none; cursor: not-allowed; transform: none; }
+    .btn-outline { background: #fff; border-color: var(--border); color: var(--text); }
+    .btn-outline:hover { border-color: #cbd5e1; background: #f8fafc; }
+    .btn-dark { background: #0f172a; color: #fff; }
+    .btn-dark:hover { background: #1e293b; }
+    .btn-sm { padding: 7px 13px; font-size: 13px; border-radius: 8px; }
+
+    .hero { position: relative; overflow: hidden; padding: 68px 0 56px; }
+    .hero::before {
+      content: ""; position: absolute; inset: -200px 0 auto 0; height: 640px; pointer-events: none; z-index: -1;
+      background:
+        radial-gradient(600px circle at 18% 20%, rgba(59,130,246,0.14), transparent 60%),
+        radial-gradient(560px circle at 85% 25%, rgba(99,102,241,0.12), transparent 60%);
+    }
+    .hero-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 44px; align-items: center; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
+      background: #fff; border: 1px solid #dbeafe; color: #1d4ed8; font-size: 12.5px; font-weight: 600;
+      box-shadow: var(--shadow-sm); margin-bottom: 22px;
+    }
+    .eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 4px rgba(34,197,94,.15); }
+    h1 { font-size: clamp(34px, 4.3vw, 54px); line-height: 1.14; letter-spacing: -0.035em; margin: 0 0 22px; font-weight: 800; }
+    .grad { background: linear-gradient(100deg, #2563eb 0%, #4f46e5 55%, #7c3aed 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero-sub { font-size: 17px; color: var(--muted); margin: 0 0 30px; max-width: 560px; line-height: 1.75; }
+    .hero-ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 28px; }
+    .hero-badges { display: flex; flex-wrap: wrap; gap: 10px 18px; font-size: 13px; color: var(--muted); font-weight: 500; }
+    .hero-badges span { display: inline-flex; align-items: center; gap: 6px; }
+
+    .window {
+      background: #fff; border-radius: 14px; border: 1px solid var(--border); box-shadow: var(--shadow-lg); overflow: hidden;
+    }
+    .window-bar {
+      display: flex; align-items: center; gap: 8px; padding: 11px 14px; background: #f1f5f9; border-bottom: 1px solid var(--border);
+    }
+    .w-dot { width: 11px; height: 11px; border-radius: 50%; }
+    .w-dot.r { background: #fb7185; } .w-dot.y { background: #fbbf24; } .w-dot.g { background: #34d399; }
+    .w-url {
+      flex: 1; margin-left: 8px; background: #fff; border: 1px solid var(--border); color: var(--muted);
+      font-family: var(--mono); font-size: 11.5px; padding: 4px 12px; border-radius: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .zoomable { cursor: zoom-in; position: relative; display: block; }
+    .shot-overlay {
+      position: absolute; right: 14px; bottom: 14px; background: rgba(15,23,42,.82); color: #fff; font-size: 12px;
+      padding: 6px 12px; border-radius: 999px; backdrop-filter: blur(4px);
+    }
+
+    section.block { padding: 76px 0; }
+    .sec-head { text-align: center; max-width: 780px; margin: 0 auto 44px; }
+    .sec-kicker { color: var(--primary); font-weight: 700; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 10px; }
+    .sec-title { font-size: clamp(26px, 3vw, 38px); line-height: 1.22; letter-spacing: -0.025em; margin: 0 0 14px; font-weight: 800; }
+    .sec-desc { color: var(--muted); font-size: 16px; margin: 0; }
+
+    .pg-tabs { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 26px; }
+    .pg-tab {
+      border: 1px solid var(--border); background: #fff; color: var(--text-2); font-weight: 600; font-size: 14px;
+      padding: 9px 18px; border-radius: 999px; transition: .15s;
+    }
+    .pg-tab.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .pg-panel { display: none; }
+    .pg-panel.active { display: block; }
+
+    .board-mock { background: #f5f7fb; border: 1px solid var(--border); border-radius: 20px; padding: 24px; box-shadow: var(--shadow-md); }
+    .mock-top {
+      background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 18px 22px; margin-bottom: 18px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+    }
+    .mock-title { font-weight: 700; font-size: 17px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .status-pill { font-size: 12px; padding: 4px 10px; border-radius: 999px; font-weight: 600; font-family: var(--mono); }
+    .st-ok { background: var(--green-soft); color: #15803d; }
+    .st-bad { background: var(--red-soft); color: #b91c1c; }
+    .st-warn { background: var(--amber-soft); color: #b45309; }
+    .st-info { background: #e0e7ff; color: #4338ca; }
+    .mock-sub { font-size: 13px; color: var(--muted); margin-top: 6px; }
+    .mock-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .mini-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .mini-card { background: #fff; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; transition: border-color .2s, box-shadow .2s; }
+    .mini-card.is-rejected { border-color: #fca5a5; box-shadow: 0 0 0 3px rgba(239,68,68,.06); }
+    .mini-card.is-approved { border-color: #86efac; box-shadow: 0 0 0 3px rgba(34,197,94,.06); }
+    .mini-card.is-busy { opacity: .78; }
+    .mc-head { padding: 11px 14px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .mc-title { font-weight: 700; font-size: 14px; }
+    .ver-tag { background: #0f172a; color: #fff; font-size: 10.5px; padding: 2px 6px; border-radius: 5px; font-family: var(--mono); }
+    .mc-body { padding: 12px 14px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+    .mc-meta { font-size: 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .ai-tag { font-size: 11px; padding: 2px 7px; border-radius: 6px; font-weight: 600; background: var(--green-soft); color: #15803d; }
+    .verdict-tag { font-size: 11px; padding: 2px 7px; border-radius: 6px; font-weight: 600; }
+    .vt-approved { background: var(--green-soft); color: #15803d; }
+    .vt-rejected { background: var(--red-soft); color: #b91c1c; }
+    .vt-pending { background: #f1f5f9; color: #475569; }
+    .vt-busy { background: #e0e7ff; color: #4338ca; }
+    .mc-imgs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .mc-imgs.single { grid-template-columns: 1fr; }
+    .thumb-box { position: relative; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: #f8fafc; cursor: zoom-in; }
+    .thumb-box img { aspect-ratio: 16/10; object-fit: cover; width: 100%; }
+    .thumb-label { position: absolute; left: 5px; top: 5px; font-size: 10px; background: rgba(255,255,255,.92); color: #334155; padding: 1px 6px; border-radius: 4px; font-weight: 600; }
+    .vid-btn {
+      border: 1px dashed #cbd5e1; background: #f8fafc; color: #334155; font-size: 12px; border-radius: 8px; padding: 7px 8px;
+      display: flex; align-items: center; justify-content: center; gap: 6px; transition: .15s; width: 100%;
+    }
+    .vid-btn:hover { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+    textarea.mc-input {
+      width: 100%; min-height: 38px; resize: vertical; border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px;
+      font: inherit; font-size: 12px; color: var(--text); background: #fafbfc; outline: none;
+    }
+    textarea.mc-input:focus { border-color: #93c5fd; background: #fff; }
+    .mc-comment-list { font-size: 11.5px; color: var(--text-2); background: #fef2f2; border-left: 3px solid #ef4444; padding: 6px 8px; border-radius: 4px; }
+    .mc-comment-list.neutral { background: #f8fafc; border-left-color: #94a3b8; }
+    .mc-foot { display: flex; gap: 6px; align-items: center; justify-content: space-between; padding: 0 14px 14px; }
+    .mc-btns { display: flex; gap: 6px; width: 100%; }
+    .mc-btns button { flex: 1; }
+    .btn-ok { background: #ecfdf5; color: #15803d; border: 1px solid #bbf7d0; border-radius: 8px; padding: 6px 10px; font-weight: 600; font-size: 12.5px; }
+    .btn-ok:hover, .btn-ok.active { background: #16a34a; color: #fff; border-color: #16a34a; }
+    .btn-no { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; border-radius: 8px; padding: 6px 10px; font-weight: 600; font-size: 12.5px; }
+    .btn-no:hover, .btn-no.active { background: #dc2626; color: #fff; border-color: #dc2626; }
+    .hint-strip {
+      margin-top: 16px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; font-size: 13px;
+      padding: 11px 16px; border-radius: 10px;
+    }
+
+    .contrast-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .contrast-card { border-radius: var(--radius); padding: 28px; border: 1px solid var(--border); background: #fff; box-shadow: var(--shadow-sm); }
+    .contrast-card.bad { background: linear-gradient(180deg, #fff 0%, #fffafa 100%); border-color: #fee2e2; }
+    .contrast-card.good { background: linear-gradient(180deg, #fff 0%, #f5f9ff 100%); border-color: #bfdbfe; }
+    .contrast-card h3 { margin: 0 0 14px; font-size: 19px; display: flex; align-items: center; gap: 10px; }
+    .contrast-card ul { margin: 0; padding-left: 20px; color: var(--text-2); font-size: 14.5px; }
+    .contrast-card li { margin-bottom: 10px; }
+
+    .feat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+    .feat-card {
+      background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 26px;
+      box-shadow: var(--shadow-sm); transition: transform .18s, box-shadow .18s, border-color .18s;
+    }
+    .feat-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: #bfdbfe; }
+    .feat-icon {
+      width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+      background: #eff6ff; color: var(--primary); margin-bottom: 16px;
+    }
+    .feat-card h3 { margin: 0 0 8px; font-size: 17px; font-weight: 700; }
+    .feat-card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
+
+    .steps-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+    .step-box { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 20px; cursor: pointer; transition: .15s; }
+    .step-box:hover, .step-box.active { border-color: var(--primary); box-shadow: 0 10px 26px -14px rgba(37,99,235,.35); }
+    .step-num { display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; border-radius: 8px; background: #eff6ff; color: var(--primary); font-weight: 800; font-size: 14px; margin-bottom: 10px; }
+    .step-box h3 { margin: 0 0 6px; font-size: 16px; }
+    .step-box p { margin: 0; font-size: 13px; color: var(--muted); }
+    .step-detail {
+      background: #0b1220; color: #e2e8f0; border-radius: 14px; margin-bottom: 28px;
+      border: 1px solid #1e293b; overflow: hidden; box-shadow: var(--shadow-md);
+    }
+    .arch-wrap { background: #fff; border: 1px solid var(--border); border-radius: 20px; padding: 16px; box-shadow: var(--shadow-md); cursor: zoom-in; }
+
+    .showcase-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .show-card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm); }
+    .show-card-body { padding: 20px 22px; }
+    .show-card h3 { margin: 0 0 6px; font-size: 16.5px; }
+    .show-card p { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+    .qs-card { background: #fff; border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow-md); overflow: hidden; }
+    .qs-top { padding: 20px 26px; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 18px; background: #fbfdff; }
+    .seg-label { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+    .seg { display: inline-flex; background: #f1f5f9; padding: 4px; border-radius: 10px; gap: 2px; flex-wrap: wrap; }
+    .seg button { border: 0; background: transparent; padding: 7px 13px; border-radius: 7px; font-size: 13px; font-weight: 600; color: var(--muted); }
+    .seg button.active { background: #fff; color: var(--text); box-shadow: 0 1px 3px rgba(15,23,42,.12); }
+    .qs-body { padding: 26px; display: grid; grid-template-columns: 1fr 1.25fr; gap: 28px; align-items: start; }
+    .qs-notes h3 { margin: 0 0 12px; font-size: 19px; }
+    .qs-notes ul { padding-left: 20px; margin: 0 0 20px; color: var(--text-2); font-size: 14px; }
+    .qs-notes li { margin-bottom: 8px; }
+    .req-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+    .chip { background: #f1f5f9; color: #334155; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 7px; }
+    .doc-links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+    .code-win { background: #0b1220; border-radius: 14px; overflow: hidden; border: 1px solid #1e293b; box-shadow: 0 14px 34px -16px rgba(15,23,42,.5); }
+    .code-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: #111b2e; color: #94a3b8; font-size: 12px; font-family: var(--mono); }
+    .copy-btn { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 6px; padding: 4px 10px; font-size: 11.5px; font-family: inherit; }
+    .copy-btn:hover { background: #334155; }
+    pre { margin: 0; padding: 18px 20px; overflow-x: auto; color: #e2e8f0; font-family: var(--mono); font-size: 12.6px; line-height: 1.75; }
+    pre code { background: transparent; color: inherit; padding: 0; border-radius: 0; font-size: inherit; }
+
+    .faq-list { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    details.faq { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 16px 22px; }
+    details.faq summary { cursor: pointer; font-weight: 600; font-size: 15px; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    details.faq summary::-webkit-details-marker { display: none; }
+    details.faq summary::after { content: "+"; color: var(--muted); font-size: 20px; font-weight: 400; flex-shrink: 0; }
+    details.faq[open] summary::after { content: "−"; }
+    details.faq p { margin: 12px 0 0; color: var(--muted); font-size: 14px; }
+
+    .cta-band {
+      background: linear-gradient(125deg, #1e3a8a 0%, #312e81 55%, #4338ca 100%); color: #fff; border-radius: 24px;
+      padding: 48px 40px; text-align: center; box-shadow: 0 26px 60px -24px rgba(49,46,129,.55);
+    }
+    .cta-band h2 { margin: 0 0 12px; font-size: clamp(24px, 3vw, 34px); letter-spacing: -0.02em; }
+    .cta-band p { margin: 0 auto 26px; max-width: 620px; color: #dbeafe; font-size: 15px; }
+    .cta-band .btn-outline { background: rgba(255,255,255,.1); color: #fff; border-color: rgba(255,255,255,.3); }
+    .cta-band .btn-outline:hover { background: rgba(255,255,255,.2); }
+    footer { padding: 34px 0 44px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--border); margin-top: 40px; background: #fff; }
+    .foot-inner { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; }
+    .foot-links { display: flex; flex-wrap: wrap; gap: 20px; }
+    .foot-links a:hover { color: var(--primary); }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 100; background: rgba(15,23,42,.78); backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center; padding: 24px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box { position: relative; max-width: 1180px; width: 100%; max-height: 90vh; background: #fff; border-radius: 16px; overflow: auto; padding: 12px; box-shadow: var(--shadow-lg); }
+    .modal-box video { max-width: 100%; max-height: 78vh; border-radius: 10px; background: #000; width: 100%; }
+    .modal-close {
+      position: sticky; top: 0; float: right; margin-left: 12px; background: #0f172a; color: #fff; border: 0; border-radius: 8px;
+      width: 32px; height: 32px; font-size: 16px; z-index: 2;
+    }
+
+    .toast {
+      position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%) translateY(20px); opacity: 0; pointer-events: none;
+      background: #0f172a; color: #fff; font-size: 13px; padding: 11px 20px; border-radius: 999px; box-shadow: var(--shadow-md);
+      transition: .22s; z-index: 120; max-width: 90vw; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 980px) {
+      .hero-grid { grid-template-columns: 1fr; gap: 36px; }
+      .hero-sub { max-width: none; }
+      .mini-grid { grid-template-columns: 1fr; }
+      .feat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .steps-row { grid-template-columns: repeat(2, 1fr); }
+      .qs-body { grid-template-columns: 1fr; }
+      .showcase-grid, .contrast-grid { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+    @media (max-width: 600px) {
+      .feat-grid, .steps-row { grid-template-columns: 1fr; }
+      .board-mock { padding: 14px; }
+      .qs-body, .qs-top { padding: 18px; }
+      .cta-band { padding: 36px 22px; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="container topbar-inner">
+    <a href="#" class="brand">
+      <img src="./assets/logo.svg" alt="TraceGate" />
+      <span>TraceGate</span>
+    </a>
+    <nav class="nav-links">
+      <a href="#demo" data-i18n="nav.demo">互动演示</a>
+      <a href="#features" data-i18n="nav.features">核心特性</a>
+      <a href="#workflow" data-i18n="nav.workflow">工作流</a>
+      <a href="#quickstart" data-i18n="nav.quickstart">快速开始</a>
+      <a href="#faq" data-i18n="nav.faq">常见问题</a>
+    </nav>
+    <div class="nav-actions">
+      <button class="lang-btn" id="langBtn" type="button" aria-label="Switch language">English</button>
+      <a class="btn btn-dark btn-sm" href="https://github.com/CarlOpenLab/TraceGate" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.09 3.29 9.4 7.86 10.92.58.11.79-.25.79-.56v-2c-3.2.7-3.87-1.54-3.87-1.54-.53-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.24 2.76.12 3.05.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.38-5.26 5.67.41.35.78 1.05.78 2.12v3.14c0 .31.2.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+        GitHub
+      </a>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="container hero-grid">
+    <div>
+      <div class="eyebrow"><span class="dot"></span><span data-i18n="hero.eyebrow">Human-in-the-loop · Midscene × MCP × ACP</span></div>
+      <h1 data-i18n="hero.title">AI 跑腿操作取证，<br /><span class="grad">人来拍板验收。</span></h1>
+      <p class="hero-sub" data-i18n="hero.sub">TraceGate 把需求拆成一条条可执行的验收项，用 Midscene 驱动浏览器执行并留下独立截图与录屏；你在验收看板上对照设计稿逐条通过或驳回，AI 改完代码再定向重跑被驳回项。</p>
+      <div class="hero-ctas">
+        <a href="#quickstart" class="btn btn-primary" data-i18n="hero.cta1">5 分钟跑起来 →</a>
+        <a href="#demo" class="btn btn-outline" data-i18n="hero.cta2">先点一下互动看板</a>
+      </div>
+      <div class="hero-badges">
+        <span>✓ <span data-i18n="hero.b1">OpenAI 兼容模型直连</span></span>
+        <span>✓ <span data-i18n="hero.b2">ACP Agent 本地大脑</span></span>
+        <span>✓ <span data-i18n="hero.b3">8 个 MCP 闭环工具</span></span>
+        <span>✓ <span data-i18n="hero.b4">复用本地登录态</span></span>
+      </div>
+    </div>
+    <div>
+      <div class="window">
+        <div class="window-bar">
+          <span class="w-dot r"></span><span class="w-dot y"></span><span class="w-dot g"></span>
+          <span class="w-url">http://127.0.0.1:4310/?review=...</span>
+        </div>
+        <div class="zoomable" data-lightbox="./assets/board.png">
+          <img src="./assets/board.png" alt="TraceGate Acceptance Board" />
+          <span class="shot-overlay" data-i18n="hero.shotTip">🔍 点击放大看真实看板</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="demo" style="padding-top: 24px;">
+  <div class="container">
+    <div class="sec-head">
+      <div class="sec-kicker">Interactive Preview</div>
+      <h2 class="sec-title" data-i18n="demo.title">亲眼看看：AI 断言过了，人照样可以驳回</h2>
+      <p class="sec-desc" data-i18n="demo.desc">下面是一个内嵌的可交互演示（无需安装任何东西）。试着在输入框写句话再点「驳回」，然后点右上角「重跑已驳回项」体验完整闭环。</p>
+    </div>
+
+    <div class="pg-tabs" role="tablist">
+      <button class="pg-tab active" data-pg="interactive" type="button" data-i18n="demo.tab1">🎮 互动体验看板</button>
+      <button class="pg-tab" data-pg="shotBoard" type="button" data-i18n="demo.tab2">🖼 完整看板实拍</button>
+      <button class="pg-tab" data-pg="shotForm" type="button" data-i18n="demo.tab3">📝 发起评审表单</button>
+      <button class="pg-tab" data-pg="shotConfig" type="button" data-i18n="demo.tab4">⚙ 模型配置页</button>
+    </div>
+
+    <div class="pg-panel active" id="pg-interactive">
+      <div class="board-mock">
+        <div class="mock-top">
+          <div>
+            <div class="mock-title">
+              <span data-i18n="demo.mockName">通知开关与计数器改版验收</span>
+              <span class="status-pill st-bad" id="mockStatusPill">changes_requested</span>
+            </div>
+            <div class="mock-sub" id="mockSummary">已通过 1/3 · 驳回 1 · 待确认 1</div>
+          </div>
+          <div class="mock-actions">
+            <button class="btn btn-primary btn-sm" id="mockRerunBtn" type="button">重跑已驳回项 (1)</button>
+            <button class="btn btn-outline btn-sm" id="mockResetBtn" type="button" data-i18n="demo.reset">重置演示</button>
+          </div>
+        </div>
+        <div class="mini-grid" id="mockCards"></div>
+        <div class="hint-strip" id="mockHint" data-i18n="demo.hintDefault">💡 提示：点卡片上的「通过」或「驳回」（可先在输入框写评论），观察顶部状态流转；点「▶ 播放录屏」可查看真实录制的 webm 视频。</div>
+      </div>
+    </div>
+
+    <div class="pg-panel" id="pg-shotBoard">
+      <div class="window">
+        <div class="window-bar"><span class="w-dot r"></span><span class="w-dot y"></span><span class="w-dot g"></span><span class="w-url">http://127.0.0.1:4310/</span></div>
+        <div class="zoomable" data-lightbox="./assets/board.png">
+          <img src="./assets/board.png" alt="TraceGate Board Screenshot" loading="lazy" />
+        </div>
+      </div>
+    </div>
+    <div class="pg-panel" id="pg-shotForm">
+      <div class="window">
+        <div class="window-bar"><span class="w-dot r"></span><span class="w-dot y"></span><span class="w-dot g"></span><span class="w-url">http://127.0.0.1:4310/ · Create Review</span></div>
+        <div class="zoomable" data-lightbox="./assets/create-review.png">
+          <img src="./assets/create-review.png" alt="Create Review Form" loading="lazy" />
+        </div>
+      </div>
+    </div>
+    <div class="pg-panel" id="pg-shotConfig">
+      <div class="window">
+        <div class="window-bar"><span class="w-dot r"></span><span class="w-dot y"></span><span class="w-dot g"></span><span class="w-url">http://127.0.0.1:4310/ · Model Config</span></div>
+        <div class="zoomable" data-lightbox="./assets/config.png">
+          <img src="./assets/config.png" alt="Model Config Page" loading="lazy" />
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" style="background: #fff; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);">
+  <div class="container">
+    <div class="sec-head" style="margin-bottom: 40px;">
+      <div class="sec-kicker">Why TraceGate</div>
+      <h2 class="sec-title" data-i18n="why.title">“模型说测过了”，离“你敢合并上线”还差一步</h2>
+    </div>
+    <div class="contrast-grid">
+      <div class="contrast-card bad">
+        <h3>✕ <span data-i18n="why.badTitle">只靠脚本断言 / 模型自评</span></h3>
+        <ul>
+          <li data-i18n="why.b1">DOM 断言只能判断文字对不对，看不出颜色偏差、遮挡或样式走样</li>
+          <li data-i18n="why.b2">纯录屏工具录一大段视频，评审者得从头拖到尾找关键点</li>
+          <li data-i18n="why.b3">AI 视觉断言偶尔会误判通过，无法为「交互手感与还原度」负责</li>
+          <li data-i18n="why.b4">出了问题重跑整套测试，反馈链路冗长</li>
+        </ul>
+      </div>
+      <div class="contrast-card good">
+        <h3>✓ <span data-i18n="why.goodTitle">TraceGate 逐需求人机共签</span></h3>
+        <ul>
+          <li data-i18n="why.g1">每条需求独立截图 + 录屏，同屏对照设计稿或修复前截图</li>
+          <li data-i18n="why.g2">AI 断言作为徽标参考，最终通过与否由人说了算</li>
+          <li data-i18n="why.g3">写句评语即可驳回，AI Agent 通过 MCP 读取评论自动改代码</li>
+          <li data-i18n="why.g4">只重跑被驳回的那几条，历史轮次自动归档，全部通过才闭环</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="features">
+  <div class="container">
+    <div class="sec-head">
+      <div class="sec-kicker">Features</div>
+      <h2 class="sec-title" data-i18n="feat.title">为「AI 写代码、人来验收」而设计</h2>
+      <p class="sec-desc" data-i18n="feat.desc">不止是一个截图脚本，而是一套完整的本地验收工作台。</p>
+    </div>
+    <div class="feat-grid">
+      <div class="feat-card">
+        <div class="feat-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></div>
+        <h3 data-i18n="feat.f1t">逐需求独立证据链</h3>
+        <p data-i18n="feat.f1d">一次提交 1～100 条需求，串行队列逐条执行。每条新开页面，独立输出截图、录屏和 Midscene 回放报告。</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></svg></div>
+        <h3 data-i18n="feat.f2t">三栏并排视觉对照</h3>
+        <p data-i18n="feat.f2d">支持 referenceImage（设计稿）与 beforeImage（修复前）同屏对比，实现改没改到位一眼看清。</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon" style="background:#ecfdf5;color:#16a34a"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div>
+        <h3 data-i18n="feat.f3t">人机结论解耦</h3>
+        <p data-i18n="feat.f3d">区分采集状态 status、AI 参考断言 autoCheck 与人工结论 verdict，内置 unverified 提醒，AI 误判不会悄悄放行。</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon" style="background:#f5f3ff;color:#7c3aed"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-2.24"/><path d="M3 4v5h5"/></svg></div>
+        <h3 data-i18n="feat.f4t">定向重跑 · 历史留痕</h3>
+        <p data-i18n="feat.f4d">只重跑被驳回项或指定 ids，轮次 v1→v2 递增，旧证据记录进 manifest 的 history 字段，评论保留，并发写不丢数据。</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon" style="background:#fff7ed;color:#ea580c"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 21v3M15 21v3M1 9h3M1 15h3M20 9h3M20 15h3"/></svg></div>
+        <h3 data-i18n="feat.f5t">两种大脑随意切换</h3>
+        <p data-i18n="feat.f5d">默认 openai-compatible 直连视觉模型；也可切到 ACP 模式借用 CodeBuddy、OpenCode、Claude Code、Codex 当大脑。</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon" style="background:#f0fdfa;color:#0d9488"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg></div>
+        <h3 data-i18n="feat.f6t">MCP 原生闭环 · 免运维</h3>
+        <p data-i18n="feat.f6d">内置 8 个 MCP 工具，AI Agent 可自行创建看板、等待人审、读取评论并重跑。CLI/MCP 会自动拉起本地服务。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="workflow" style="background:#fff;border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
+  <div class="container">
+    <div class="sec-head">
+      <div class="sec-kicker">Workflow</div>
+      <h2 class="sec-title" data-i18n="wf.title">四步闭环，越改越快、越验越准</h2>
+      <p class="sec-desc" data-i18n="wf.desc">点击下面任意一步，看看背后对应的工具与 API 调用。</p>
+    </div>
+    <div class="steps-row" id="stepsRow">
+      <div class="step-box active" data-step="0">
+        <div class="step-num">1</div>
+        <h3 data-i18n="wf.s1t">提交需求列表</h3>
+        <p data-i18n="wf.s1p">把改动拆成 requirements[]，提交后立即拿到 reviewUrl</p>
+      </div>
+      <div class="step-box" data-step="1">
+        <div class="step-num">2</div>
+        <h3 data-i18n="wf.s2t">后台串行取证</h3>
+        <p data-i18n="wf.s2p">Midscene 驱动 Chromium 执行 act + assert 并录屏截图</p>
+      </div>
+      <div class="step-box" data-step="2">
+        <div class="step-num">3</div>
+        <h3 data-i18n="wf.s3t">人工看板验收</h3>
+        <p data-i18n="wf.s3p">并排核对参考稿与实拍，点通过、驳回或写评论</p>
+      </div>
+      <div class="step-box" data-step="3">
+        <div class="step-num">4</div>
+        <h3 data-i18n="wf.s4t">修复并重跑</h3>
+        <p data-i18n="wf.s4p">只重跑驳回项，round +1，直到全部 approved</p>
+      </div>
+    </div>
+    <div class="step-detail">
+      <div class="code-head">
+        <span id="stepCodeLabel">MCP · create_acceptance_review</span>
+        <button class="copy-btn" id="stepCopyBtn" type="button">复制 Copy</button>
+      </div>
+      <pre><code id="stepCodeBody"></code></pre>
+    </div>
+    <div class="arch-wrap" id="archWrap">
+      <img id="archImg" src="./assets/architecture.svg" alt="TraceGate Architecture" />
+    </div>
+  </div>
+</section>
+
+<section class="block">
+  <div class="container">
+    <div class="sec-head">
+      <div class="sec-kicker">Evidence Details</div>
+      <h2 class="sec-title" data-i18n="sc.title">证据卡片，为「一眼做判断」而生</h2>
+    </div>
+    <div class="showcase-grid">
+      <div class="show-card">
+        <div class="zoomable" data-lightbox="./assets/card-compare.png">
+          <img src="./assets/card-compare.png" alt="Design vs Built comparison" style="border-bottom:1px solid var(--border)" loading="lazy" />
+        </div>
+        <div class="show-card-body">
+          <h3 data-i18n="sc.c1t">设计稿 + 实现截图 + 录屏</h3>
+          <p data-i18n="sc.c1p">左边放参考设计，中间是 Built 实拍截图，右边是可直接播放的操作录屏。来源 URL、视口、采集时间与轮次全部留痕。</p>
+        </div>
+      </div>
+      <div class="show-card">
+        <div class="zoomable" data-lightbox="./assets/card-rejected.png">
+          <img src="./assets/card-rejected.png" alt="Before vs Built and Rejected" style="border-bottom:1px solid var(--border)" loading="lazy" />
+        </div>
+        <div class="show-card-body">
+          <h3 data-i18n="sc.c2t">AI 通过 ≠ 放行：驳回意见直接回流给 AI</h3>
+          <p data-i18n="sc.c2p">Before 与 Built 对照验证 Bug 是否修复。右上角绿标「AI 断言通过」而人工结论是「已驳回」——这正是 TraceGate 的核心价值。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="quickstart" style="padding-top: 24px;">
+  <div class="container">
+    <div class="sec-head">
+      <div class="sec-kicker">Quick Start</div>
+      <h2 class="sec-title" data-i18n="qs.title">5 分钟在你的项目上跑通验收闭环</h2>
+      <p class="sec-desc"><code>git clone</code> → npm install → <code>npx playwright install chromium</code> → 配模型 → 打开看板</p>
+    </div>
+
+    <div class="qs-card">
+      <div class="qs-top">
+        <div>
+          <div class="seg-label" data-i18n="qs.step1">第 1 步：选择模型大脑</div>
+          <div class="seg" id="providerSeg">
+            <button class="active" data-provider="openai" type="button">OpenAI-compatible</button>
+            <button data-provider="acp" type="button" data-i18n="qs.segAcp">ACP Agent（本地 CLI）</button>
+          </div>
+        </div>
+        <div>
+          <div class="seg-label" data-i18n="qs.step2">第 2 步：选择使用方式</div>
+          <div class="seg" id="modeSeg">
+            <button class="active" data-mode="web" type="button" data-i18n="qs.modeWeb">Web 界面</button>
+            <button data-mode="cli" type="button">CLI</button>
+            <button data-mode="mcp" type="button" data-i18n="qs.modeMcp">MCP（AI 编程助手）</button>
+          </div>
+        </div>
+      </div>
+      <div class="qs-body">
+        <div class="qs-notes">
+          <div class="req-chips">
+            <span class="chip">Node ^20.19 / ^22.12 / &gt;=24</span>
+            <span class="chip">Playwright Chromium</span>
+            <span class="chip">Midscene ^1.21</span>
+          </div>
+          <h3 id="qsTitle">在网页里配好模型，点「填入示例」</h3>
+          <ul id="qsBullets"></ul>
+          <div class="doc-links">
+            <a class="btn btn-primary btn-sm" href="https://github.com/CarlOpenLab/TraceGate" target="_blank" rel="noopener" data-i18n="qs.repoBtn">前往 GitHub 仓库 ↗</a>
+            <a class="btn btn-outline btn-sm" id="readmeLink" href="https://github.com/CarlOpenLab/TraceGate/blob/main/README.md" target="_blank" rel="noopener" data-i18n="qs.docBtn">阅读完整中文 README</a>
+          </div>
+        </div>
+        <div class="code-win">
+          <div class="code-head">
+            <span id="codeLabel">bash · terminal</span>
+            <button class="copy-btn" id="copyBtn" type="button">复制 Copy</button>
+          </div>
+          <pre><code id="codeBody"></code></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="faq" style="padding-top: 20px;">
+  <div class="container">
+    <div class="sec-head">
+      <div class="sec-kicker">FAQ</div>
+      <h2 class="sec-title" data-i18n="faq.title">常见问题</h2>
+    </div>
+    <div class="faq-list">
+      <details class="faq" open>
+        <summary data-i18n="faq.q1">默认报 openai-compatible 未配置怎么办？</summary>
+        <p data-i18n="faq.a1">默认 provider 是 openai-compatible。请先在网页「模型配置」里填好 Base URL、API Key、Model Name 和 Model Family（用于 Midscene 坐标解析），或切到 ACP 模式使用本地 Agent（如 CodeBuddy）。</p>
+      </details>
+      <details class="faq">
+        <summary data-i18n="faq.q2">为什么需求是串行执行而不是并发跑？</summary>
+        <p data-i18n="faq.a2">所有录制共用一个持久化浏览器 Profile（data/browser-profile）来复用登录 Cookie。Chromium 会锁定 profile 目录，因此服务端用队列把批次串行执行。需要登录时，先运行 npm run login -- &lt;url&gt;，完成登录后关闭浏览器窗口即可。</p>
+      </details>
+      <details class="faq">
+        <summary data-i18n="faq.q3">referenceImage / beforeImage 会发给 AI 吗？</summary>
+        <p data-i18n="faq.a3">不会。它们专门用于人在看板上并排对照，本地路径会自动复制进记录目录，支持 png/jpg/webp/gif、http(s) URL 与 data URL。模型只看实时页面截图和 prompt / acceptance 文字。</p>
+      </details>
+      <details class="faq">
+        <summary data-i18n="faq.q4">Windows 下 MCP 启动 npx 失败怎么办？</summary>
+        <p data-i18n="faq.a4">部分 MCP 客户端在 Windows 上不能不带 shell 直接 spawn "npx"。把配置里的 command 改成 "npx.cmd" 即可（并确保 cwd 指向 TraceGate 根目录）。CLI 和 MCP 在本地服务未运行时会自动拉起服务。</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="block" style="padding-top: 20px;">
+  <div class="container">
+    <div class="cta-band">
+      <h2 data-i18n="cta.title">让每一次 AI 改动，都有图有真相地交付</h2>
+      <p data-i18n="cta.desc">本地运行、模型与 Agent 解耦、原生 MCP 闭环。现在就把 TraceGate 接进你的研发流程。</p>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+        <a href="https://github.com/CarlOpenLab/TraceGate" target="_blank" rel="noopener" class="btn btn-primary">⭐ Star on GitHub</a>
+        <a id="ctaReadmeLink" href="https://github.com/CarlOpenLab/TraceGate/blob/main/README.md" target="_blank" rel="noopener" class="btn btn-outline" data-i18n="cta.readme">阅读使用文档</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container foot-inner">
+    <div style="display:flex;align-items:center;gap:10px">
+      <img src="./assets/logo.svg" width="24" height="24" alt="logo" />
+      <span><strong>TraceGate</strong> · <span data-i18n="foot.tag">逐需求截图 / 录屏验收看板</span></span>
+    </div>
+    <div class="foot-links">
+      <a href="https://github.com/CarlOpenLab/TraceGate" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/CarlOpenLab/TraceGate/blob/main/README.md" target="_blank" rel="noopener">README (中文)</a>
+      <a href="https://github.com/CarlOpenLab/TraceGate/blob/main/README.en.md" target="_blank" rel="noopener">README (English)</a>
+      <a href="#quickstart" data-i18n="foot.top">快速开始</a>
+    </div>
+  </div>
+</footer>
+
+<div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <button class="modal-close" id="modalClose" type="button" aria-label="Close">✕</button>
+    <div id="modalContent"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  const I18N = {
+    zh: {
+      'nav.demo': '互动演示', 'nav.features': '核心特性', 'nav.workflow': '工作流', 'nav.quickstart': '快速开始', 'nav.faq': '常见问题',
+      'hero.eyebrow': 'Human-in-the-loop · Midscene × MCP × ACP',
+      'hero.title': 'AI 跑腿操作取证，<br /><span class="grad">人来拍板验收。</span>',
+      'hero.sub': 'TraceGate 把需求拆成一条条可执行的验收项，用 Midscene 驱动浏览器执行并留下独立截图与录屏；你在验收看板上对照设计稿逐条通过或驳回，AI 改完代码再定向重跑被驳回项。',
+      'hero.cta1': '5 分钟跑起来 →', 'hero.cta2': '先点一下互动看板',
+      'hero.b1': 'OpenAI 兼容模型直连', 'hero.b2': 'ACP Agent 本地大脑', 'hero.b3': '8 个 MCP 闭环工具', 'hero.b4': '复用本地登录态',
+      'hero.shotTip': '🔍 点击放大看真实看板',
+      'demo.title': '亲眼看看：AI 断言过了，人照样可以驳回',
+      'demo.desc': '下面是一个内嵌的可交互演示（无需安装任何东西）。试着在输入框写句话再点「驳回」，然后点右上角「重跑已驳回项」体验完整闭环。',
+      'demo.tab1': '🎮 互动体验看板', 'demo.tab2': '🖼 完整看板实拍', 'demo.tab3': '📝 发起评审表单', 'demo.tab4': '⚙ 模型配置页',
+      'demo.reset': '重置演示', 'demo.mockName': '通知开关与计数器改版验收',
+      'why.title': '“模型说测过了”，离“你敢合并上线”还差一步',
+      'why.badTitle': '只靠脚本断言 / 模型自评',
+      'why.b1': 'DOM 断言只能判断文字对不对，看不出颜色偏差、遮挡或样式走样',
+      'why.b2': '纯录屏工具录一大段视频，评审者得从头拖到尾找关键点',
+      'why.b3': 'AI 视觉断言偶尔会误判通过，无法为「交互手感与还原度」负责',
+      'why.b4': '出了问题重跑整套测试，反馈链路冗长',
+      'why.goodTitle': 'TraceGate 逐需求人机共签',
+      'why.g1': '每条需求独立截图 + 录屏，同屏对照设计稿或修复前截图',
+      'why.g2': 'AI 断言作为徽标参考，最终通过与否由人说了算',
+      'why.g3': '写句评语即可驳回，AI Agent 通过 MCP 读取评论自动改代码',
+      'why.g4': '只重跑被驳回的那几条，历史轮次自动归档，全部通过才闭环',
+      'feat.title': '为「AI 写代码、人来验收」而设计',
+      'feat.desc': '不止是一个截图脚本，而是一套完整的本地验收工作台。',
+      'feat.f1t': '逐需求独立证据链', 'feat.f1d': '一次提交 1～100 条需求，串行队列逐条执行。每条新开页面，独立输出截图、录屏和 Midscene 回放报告。',
+      'feat.f2t': '三栏并排视觉对照', 'feat.f2d': '支持 referenceImage（设计稿）与 beforeImage（修复前）同屏对比，实现改没改到位一眼看清。',
+      'feat.f3t': '人机结论解耦', 'feat.f3d': '区分采集状态 status、AI 参考断言 autoCheck 与人工结论 verdict，内置 unverified 提醒，AI 误判不会悄悄放行。',
+      'feat.f4t': '定向重跑 · 历史留痕', 'feat.f4d': '只重跑被驳回项或指定 ids，轮次 v1→v2 递增，旧证据记录进 manifest 的 history 字段，评论保留，并发写不丢数据。',
+      'feat.f5t': '两种大脑随意切换', 'feat.f5d': '默认 openai-compatible 直连视觉模型；也可切到 ACP 模式借用 CodeBuddy、OpenCode、Claude Code、Codex 当大脑。',
+      'feat.f6t': 'MCP 原生闭环 · 免运维', 'feat.f6d': '内置 8 个 MCP 工具，AI Agent 可自行创建看板、等待人审、读取评论并重跑。CLI/MCP 会自动拉起本地服务。',
+      'wf.title': '四步闭环，越改越快、越验越准', 'wf.desc': '点击下面任意一步，看看背后对应的工具与 API 调用。',
+      'wf.s1t': '提交需求列表', 'wf.s1p': '把改动拆成 requirements[]，提交后立即拿到 reviewUrl',
+      'wf.s2t': '后台串行取证', 'wf.s2p': 'Midscene 驱动 Chromium 执行 act + assert 并录屏截图',
+      'wf.s3t': '人工看板验收', 'wf.s3p': '并排核对参考稿与实拍，点通过、驳回或写评论',
+      'wf.s4t': '修复并重跑', 'wf.s4p': '只重跑驳回项，round +1，直到全部 approved',
+      'sc.title': '证据卡片，为「一眼做判断」而生',
+      'sc.c1t': '设计稿 + 实现截图 + 录屏', 'sc.c1p': '左边放参考设计，中间是 Built 实拍截图，右边是可直接播放的操作录屏。来源 URL、视口、采集时间与轮次全部留痕。',
+      'sc.c2t': 'AI 通过 ≠ 放行：驳回意见直接回流给 AI', 'sc.c2p': 'Before 与 Built 对照验证 Bug 是否修复。右上角绿标「AI 断言通过」而人工结论是「已驳回」——这正是 TraceGate 的核心价值。',
+      'qs.title': '5 分钟在你的项目上跑通验收闭环', 'qs.step1': '第 1 步：选择模型大脑', 'qs.step2': '第 2 步：选择使用方式',
+      'qs.segAcp': 'ACP Agent（本地 CLI）', 'qs.modeWeb': 'Web 界面', 'qs.modeMcp': 'MCP（AI 编程助手）',
+      'qs.repoBtn': '前往 GitHub 仓库 ↗', 'qs.docBtn': '阅读完整中文 README',
+      'faq.title': '常见问题',
+      'faq.q1': '默认报 openai-compatible 未配置怎么办？',
+      'faq.a1': '默认 provider 是 openai-compatible。请先在网页「模型配置」里填好 Base URL、API Key、Model Name 和 Model Family（用于 Midscene 坐标解析），或切到 ACP 模式使用本地 Agent（如 CodeBuddy）。',
+      'faq.q2': '为什么需求是串行执行而不是并发跑？',
+      'faq.a2': '所有录制共用一个持久化浏览器 Profile（data/browser-profile）来复用登录 Cookie。Chromium 会锁定 profile 目录，因此服务端用队列把批次串行执行。需要登录时，先运行 npm run login -- <url>，完成登录后关闭浏览器窗口即可。',
+      'faq.q3': 'referenceImage / beforeImage 会发给 AI 吗？',
+      'faq.a3': '不会。它们专门用于人在看板上并排对照，本地路径会自动复制进记录目录，支持 png/jpg/webp/gif、http(s) URL 与 data URL。模型只看实时页面截图和 prompt / acceptance 文字。',
+      'faq.q4': 'Windows 下 MCP 启动 npx 失败怎么办？',
+      'faq.a4': '部分 MCP 客户端在 Windows 上不能不带 shell 直接 spawn "npx"。把配置里的 command 改成 "npx.cmd" 即可（并确保 cwd 指向 TraceGate 根目录）。CLI 和 MCP 在本地服务未运行时会自动拉起服务。',
+      'cta.title': '让每一次 AI 改动，都有图有真相地交付', 'cta.desc': '本地运行、模型与 Agent 解耦、原生 MCP 闭环。现在就把 TraceGate 接进你的研发流程。',
+      'cta.readme': '阅读使用文档', 'foot.tag': '逐需求截图 / 录屏验收看板', 'foot.top': '快速开始',
+      'ui.langBtn': 'English', 'ui.copy': '复制 Copy', 'ui.copied': '已复制到剪贴板 ✓', 'ui.copyFallback': '已选中代码，按 Ctrl+C 复制',
+      'ui.rerunBtn': '重跑已驳回项', 'ui.rerunning': '正在重跑驳回项…',
+      'ui.approve': '✓ 通过', 'ui.reject': '✕ 驳回', 'ui.playVideo': '▶ 播放录屏',
+      'ui.aiPass': 'AI 断言通过', 'ui.vApproved': '已通过', 'ui.vRejected': '已驳回', 'ui.vPending': '待确认', 'ui.vBusy': '采集中…',
+      'ui.summary': function (ok, bad, pend) { return '已通过 ' + ok + '/3 · 驳回 ' + bad + ' · 待确认 ' + pend; },
+      'ui.hintDone': '🎉 全部需求已人工通过（approved）！如果是 AI Agent 通过 MCP 评审，wait_for_acceptance_review 会返回 approved 并结束本轮闭环。',
+      'ui.hintRejected': '💡 存在被驳回项：真实流程中，AI Agent 通过 wait_for_acceptance_review 拿到驳回理由和评论，改完代码后调用 rerun_acceptance_review（不传 ids 即只重跑驳回项）。',
+      'ui.hintDefault': '💡 提示：点卡片上的「通过」或「驳回」（可先在输入框写评论），观察顶部状态流转；点「▶ 播放录屏」可查看真实录制的 webm 视频。',
+      'ui.hintBusy': '⏳ Midscene 正在串行重跑被驳回的需求并录制新证据…',
+      'ui.toastRerunDone': function (r) { return '第 ' + r + ' 轮采集完成！新截图与录屏已生成，旧轮次证据已记入 history，请重新验收。'; },
+      'ui.toastNoRejected': '当前没有被驳回的需求，先点一张卡片的「驳回」试试',
+      'ui.toastApprovedAll': '全部 approved！评审闭环完成',
+      'ui.inputPh': '写评论后点通过/驳回（例如：颜色对比度再高一点）…',
+      'ui.initialReject': '计数器在动画结束前连点会多加，期望节流锁防止连击。',
+      'ui.labelDesign': '参考设计', 'ui.labelBefore': '修复前', 'ui.labelShot': '截图',
+      'ui.c1Title': '开启消息通知开关', 'ui.c2Title': '计数器连续点击只加 1', 'ui.c3Title': '点击按钮弹出确认弹窗'
+    },
+    en: {
+      'nav.demo': 'Live Demo', 'nav.features': 'Features', 'nav.workflow': 'Workflow', 'nav.quickstart': 'Quick Start', 'nav.faq': 'FAQ',
+      'hero.eyebrow': 'Human-in-the-loop · Midscene × MCP × ACP',
+      'hero.title': 'AI executes the proof.<br /><span class="grad">You make the call.</span>',
+      'hero.sub': 'TraceGate turns requirement lists into independent browser runs with per-item screenshots and screen recordings via Midscene. Review them side by side with design mockups on a visual board, approve or reject each item, and let your coding agent rerun only the rejected ones.',
+      'hero.cta1': 'Get started in 5 min →', 'hero.cta2': 'Try the interactive board',
+      'hero.b1': 'OpenAI-compatible vision models', 'hero.b2': 'Local ACP agents', 'hero.b3': '8 MCP loop tools', 'hero.b4': 'Reuses login sessions',
+      'hero.shotTip': '🔍 Click to zoom the real board',
+      'demo.title': 'See it yourself: AI passes it, a human rejects it',
+      'demo.desc': 'An interactive mini board embedded right here — no install needed. Write a comment and reject an item whose AI badge says “pass”, then hit “Rerun rejected”.',
+      'demo.tab1': '🎮 Interactive Board', 'demo.tab2': '🖼 Full Screenshot', 'demo.tab3': '📝 Create Form', 'demo.tab4': '⚙ Model Settings',
+      'demo.reset': 'Reset demo', 'demo.mockName': 'Notification & Counter Release Acceptance',
+      'why.title': '“The model says it passed” is still one step away from merging',
+      'why.badTitle': 'Script-only assertions or self-graded AI',
+      'why.b1': 'DOM checks verify text, not alignment, brand colors, or visual regressions',
+      'why.b2': 'One long recording forces reviewers to scrub back and forth to find the key moment',
+      'why.b3': 'AI visual assertions sometimes false-pass; motion and fidelity need human eyes',
+      'why.b4': 'Re-running the whole suite for one tiny fix is slow and noisy',
+      'why.goodTitle': 'TraceGate per-requirement co-signoff',
+      'why.g1': 'Dedicated screenshot + video per requirement, paired with design or Before images',
+      'why.g2': 'AI assertion is an advisory badge; human verdict is the source of truth',
+      'why.g3': 'Leave a comment to reject — AI agents read it over MCP and fix the code',
+      'why.g4': 'Rerun only rejected items; previous rounds archived until all approved',
+      'feat.title': 'Built for “AI codes, humans accept”',
+      'feat.desc': 'Not just a screenshot script — a complete local acceptance workbench.',
+      'feat.f1t': 'Per-requirement evidence', 'feat.f1d': 'Submit 1–100 requirements per board. Sequential queue, fresh pages per item, independent PNG screenshots, WebM videos, and Midscene HTML trace reports.',
+      'feat.f2t': 'Side-by-side visual diff', 'feat.f2d': 'referenceImage (design) and beforeImage (pre-fix) sit next to Built screenshots and recordings so regressions jump out immediately.',
+      'feat.f3t': 'Decoupled human & AI verdicts', 'feat.f3d': 'Separates capture status, advisory autoCheck, and human verdict. Includes an unverified counter so AI false-passes never slip through silently.',
+      'feat.f4t': 'Targeted reruns & history', 'feat.f4d': 'Rerun rejected items or explicit ids only. Round increments v1→v2, prior rounds recorded in manifest history, comments stay, concurrent writes are safe.',
+      'feat.f5t': 'Two pluggable brains', 'feat.f5d': 'openai-compatible talks straight to vision models; switch to acp to use CodeBuddy, OpenCode, Claude Code, or Codex CLI as the brain.',
+      'feat.f6t': 'Native MCP loop · zero ops', 'feat.f6d': '8 built-in MCP tools let agents create boards, wait for review, read comments, and rerun. CLI & MCP auto-start the local server when needed.',
+      'wf.title': 'A four-step loop that converges fast', 'wf.desc': 'Click any step below to inspect the underlying API and MCP calls.',
+      'wf.s1t': 'Submit requirements', 'wf.s1p': 'Break changes into requirements[], get reviewUrl immediately',
+      'wf.s2t': 'Capture evidence', 'wf.s2p': 'Midscene drives Chromium through act + assert and records',
+      'wf.s3t': 'Human sign-off', 'wf.s3p': 'Compare reference vs. built, approve, reject, or comment',
+      'wf.s4t': 'Fix & rerun', 'wf.s4p': 'Rerun rejected items only, round +1, until all approved',
+      'sc.title': 'Evidence cards built for fast decisions',
+      'sc.c1t': 'Design mockup + screenshot + recording', 'sc.c1p': 'Reference design on the left, live Built screenshot in the middle, playable video on the right. URL, viewport, capture time, and round are all recorded.',
+      'sc.c2t': 'AI pass ≠ approval: comments flow back to the agent', 'sc.c2p': 'Before vs. Built verifies bug fixes. Notice the green “AI assertion pass” badge alongside the human “Rejected” verdict — that is why TraceGate exists.',
+      'qs.title': 'Run the acceptance loop on your project in 5 minutes',
+      'qs.step1': 'Step 1: pick a model brain', 'qs.step2': 'Step 2: pick an interface',
+      'qs.segAcp': 'ACP Agent (local CLI)', 'qs.modeWeb': 'Web UI', 'qs.modeMcp': 'MCP (coding agent)',
+      'qs.repoBtn': 'Open GitHub Repository ↗', 'qs.docBtn': 'Read Full English README',
+      'faq.title': 'Frequently Asked Questions',
+      'faq.q1': 'Why does creation fail with “openai-compatible provider is not configured”?',
+      'faq.a1': 'The default provider is openai-compatible. Fill in Base URL, API Key, Model Name, and Model Family in the Model Config tab (Model Family tells Midscene how to parse coordinates), or switch to the ACP provider with a local agent like CodeBuddy.',
+      'faq.q2': 'Why do requirements capture sequentially instead of in parallel?',
+      'faq.a2': 'All captures share one persistent Chromium profile (data/browser-profile) to reuse login cookies, and Chromium locks that directory. TraceGate serializes capture batches in a queue. Run npm run login -- <url> once and close the window to save cookies.',
+      'faq.q3': 'Are referenceImage / beforeImage sent to the AI model?',
+      'faq.a3': 'No. They are rendered only for human side-by-side review. Local image files are copied into the run directory; http(s) URLs and data URLs work too. The model sees only live page screenshots and your prompt/acceptance text.',
+      'faq.q4': 'MCP fails to spawn npx on Windows — how do I fix it?',
+      'faq.a4': 'Some MCP clients on Windows cannot spawn bare "npx" without a shell. Change "command" to "npx.cmd" (and set "cwd" to the TraceGate repo root). CLI and MCP auto-start the local server on 127.0.0.1:4310 if it is not running.',
+      'cta.title': 'Ship every AI change with visual proof attached', 'cta.desc': 'Runs locally, provider-agnostic, native MCP loop. Plug TraceGate into your agent workflow today.',
+      'cta.readme': 'Read the Docs', 'foot.tag': 'Requirement-by-requirement acceptance board', 'foot.top': 'Quick Start',
+      'ui.langBtn': '简体中文', 'ui.copy': 'Copy', 'ui.copied': 'Copied to clipboard ✓', 'ui.copyFallback': 'Code selected — press Ctrl+C',
+      'ui.rerunBtn': 'Rerun rejected', 'ui.rerunning': 'Rerunning rejected items…',
+      'ui.approve': '✓ Approve', 'ui.reject': '✕ Reject', 'ui.playVideo': '▶ Play Recording',
+      'ui.aiPass': 'AI check passed', 'ui.vApproved': 'Approved', 'ui.vRejected': 'Rejected', 'ui.vPending': 'Pending', 'ui.vBusy': 'Capturing…',
+      'ui.summary': function (ok, bad, pend) { return 'Approved ' + ok + '/3 · Rejected ' + bad + ' · Pending ' + pend; },
+      'ui.hintDone': '🎉 All items approved by a human (approved)! An agent waiting via MCP now receives approved from wait_for_acceptance_review and completes the loop.',
+      'ui.hintRejected': '💡 Items rejected: in a real loop, the AI agent gets your comments from wait_for_acceptance_review, fixes the code, then calls rerun_acceptance_review (omit ids to rerun rejected items only).',
+      'ui.hintDefault': '💡 Tip: click Approve or Reject on cards (type a comment first to attach it). Click “▶ Play Recording” to watch real recorded .webm sessions.',
+      'ui.hintBusy': '⏳ Midscene is sequentially re-capturing rejected requirements and recording fresh evidence…',
+      'ui.toastRerunDone': function (r) { return 'Round ' + r + ' captured! Fresh screenshots & videos are ready (previous rounds kept in history). Please review.'; },
+      'ui.toastNoRejected': 'No rejected items right now — click Reject on a card first',
+      'ui.toastApprovedAll': 'All approved — review loop complete!',
+      'ui.inputPh': 'Add a comment before approving/rejecting…',
+      'ui.initialReject': 'Counter overshoots on rapid clicks before animation ends; expected a debounce lock.',
+      'ui.labelDesign': 'Design', 'ui.labelBefore': 'Before', 'ui.labelShot': 'Built shot',
+      'ui.c1Title': 'Toggle message notification switch', 'ui.c2Title': 'Counter adds exactly 1 on click', 'ui.c3Title': 'Button opens confirm modal'
+    }
+  };
+
+  const TITLES_KEYS = ['ui.c1Title', 'ui.c2Title', 'ui.c3Title'];
+  const BASE_CARDS = [
+    {
+      refImg: './assets/evidence-ref-notify.png',
+      beforeImg: null,
+      shotImg: './assets/evidence-built-notify.png',
+      video: './assets/evidence-notify.webm',
+      initVerdict: 'approved'
+    },
+    {
+      refImg: null,
+      beforeImg: './assets/evidence-before-counter.png',
+      shotImg: './assets/evidence-built-counter.png',
+      video: './assets/evidence-counter.webm',
+      initVerdict: 'rejected'
+    },
+    {
+      refImg: null,
+      beforeImg: null,
+      shotImg: './assets/evidence-built-modal.png',
+      video: './assets/evidence-modal.webm',
+      initVerdict: 'pending'
+    }
+  ];
+
+  let lang = 'zh';
+  let cards = [];
+  let busy = false;
+  let activeStep = 0;
+  let provider = 'openai';
+  let mode = 'web';
+
+  const $ = function (sel) { return document.querySelector(sel); };
+  const $$ = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
+  const t = function (key) { return (I18N[lang] && I18N[lang][key] !== undefined) ? I18N[lang][key] : (I18N.zh[key] || key); };
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function showToast(msg) {
+    const el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(function () { el.classList.remove('show'); }, 3200);
+  }
+
+  function initCards() {
+    cards = BASE_CARDS.map(function (b, i) {
+      return {
+        refImg: b.refImg,
+        beforeImg: b.beforeImg,
+        shotImg: b.shotImg,
+        video: b.video,
+        round: 1,
+        verdict: b.initVerdict,
+        comments: b.initVerdict === 'rejected' ? [t('ui.initialReject')] : [],
+        draft: '',
+        rerunning: false,
+        titleIdx: i
+      };
+    });
+    busy = false;
+  }
+
+  function computeStatus() {
+    if (cards.some(function (c) { return c.rerunning; })) return { label: 'capturing', cls: 'st-info' };
+    if (cards.some(function (c) { return c.verdict === 'rejected'; })) return { label: 'changes_requested', cls: 'st-bad' };
+    if (cards.every(function (c) { return c.verdict === 'approved'; })) return { label: 'approved', cls: 'st-ok' };
+    return { label: 'in_review', cls: 'st-warn' };
+  }
+
+  function renderBoard() {
+    const st = computeStatus();
+    const pill = $('#mockStatusPill');
+    pill.textContent = st.label;
+    pill.className = 'status-pill ' + st.cls;
+
+    let ok = 0, bad = 0, pend = 0;
+    cards.forEach(function (c) {
+      if (c.verdict === 'approved') ok++;
+      else if (c.verdict === 'rejected') bad++;
+      else pend++;
+    });
+    $('#mockSummary').textContent = t('ui.summary')(ok, bad, pend);
+
+    const rerunBtn = $('#mockRerunBtn');
+    rerunBtn.disabled = busy;
+    rerunBtn.textContent = busy ? t('ui.rerunning') : (t('ui.rerunBtn') + ' (' + bad + ')');
+
+    let hint = t('ui.hintDefault');
+    if (busy) hint = t('ui.hintBusy');
+    else if (st.label === 'approved') hint = t('ui.hintDone');
+    else if (bad > 0) hint = t('ui.hintRejected');
+    $('#mockHint').textContent = hint;
+
+    $('#mockCards').innerHTML = cards.map(function (c, idx) {
+      let verdictHtml;
+      if (c.rerunning) verdictHtml = '<span class="verdict-tag vt-busy">' + escapeHtml(t('ui.vBusy')) + '</span>';
+      else if (c.verdict === 'approved') verdictHtml = '<span class="verdict-tag vt-approved">' + escapeHtml(t('ui.vApproved')) + '</span>';
+      else if (c.verdict === 'rejected') verdictHtml = '<span class="verdict-tag vt-rejected">' + escapeHtml(t('ui.vRejected')) + '</span>';
+      else verdictHtml = '<span class="verdict-tag vt-pending">' + escapeHtml(t('ui.vPending')) + '</span>';
+
+      let imgs = '';
+      if (c.refImg) {
+        imgs += '<div class="thumb-box" data-zoom="' + c.refImg + '"><span class="thumb-label">' + escapeHtml(t('ui.labelDesign')) + '</span><img src="' + c.refImg + '" alt="reference" /></div>';
+      }
+      if (c.beforeImg) {
+        imgs += '<div class="thumb-box" data-zoom="' + c.beforeImg + '"><span class="thumb-label">' + escapeHtml(t('ui.labelBefore')) + '</span><img src="' + c.beforeImg + '" alt="before" /></div>';
+      }
+      imgs += '<div class="thumb-box" data-zoom="' + c.shotImg + '"><span class="thumb-label">' + escapeHtml(t('ui.labelShot')) + ' r' + c.round + '</span><img src="' + c.shotImg + '" alt="built" /></div>';
+
+      const commentsHtml = c.comments.length
+        ? '<div class="mc-comment-list' + (c.verdict === 'rejected' ? '' : ' neutral') + '">' + c.comments.map(function (cm) { return '<div>“' + escapeHtml(cm) + '”</div>'; }).join('') + '</div>'
+        : '';
+
+      const colClass = (c.refImg || c.beforeImg) ? 'mc-imgs' : 'mc-imgs single';
+
+      return '<div class="mini-card ' +
+        (c.rerunning ? 'is-busy ' : '') +
+        (c.verdict === 'rejected' ? 'is-rejected' : '') +
+        (c.verdict === 'approved' ? 'is-approved' : '') + '" data-card="' + idx + '">' +
+        '<div class="mc-head"><span class="mc-title">' + escapeHtml(t(TITLES_KEYS[c.titleIdx])) + '</span><span class="ver-tag">r' + c.round + '</span></div>' +
+        '<div class="mc-body">' +
+          '<div class="mc-meta"><span class="ai-tag">✓ ' + escapeHtml(t('ui.aiPass')) + '</span>' + verdictHtml + '</div>' +
+          '<div class="' + colClass + '">' + imgs + '</div>' +
+          '<button class="vid-btn" type="button" data-video="' + c.video + '">' + escapeHtml(t('ui.playVideo')) + '</button>' +
+          '<textarea class="mc-input" data-input="' + idx + '" placeholder="' + escapeHtml(t('ui.inputPh')) + '">' + escapeHtml(c.draft) + '</textarea>' +
+          commentsHtml +
+        '</div>' +
+        '<div class="mc-foot"><div class="mc-btns">' +
+          '<button class="btn-ok' + (c.verdict === 'approved' ? ' active' : '') + '" type="button" data-act="approve" data-idx="' + idx + '" ' + (c.rerunning ? 'disabled' : '') + '>' + escapeHtml(t('ui.approve')) + '</button>' +
+          '<button class="btn-no' + (c.verdict === 'rejected' ? ' active' : '') + '" type="button" data-act="reject" data-idx="' + idx + '" ' + (c.rerunning ? 'disabled' : '') + '>' + escapeHtml(t('ui.reject')) + '</button>' +
+        '</div></div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function actOnCard(idx, verdict) {
+    if (busy || cards[idx].rerunning) return;
+    const ta = document.querySelector('textarea[data-input="' + idx + '"]');
+    const txt = ta ? ta.value.trim() : '';
+    cards[idx].draft = '';
+    if (txt) cards[idx].comments.push(txt);
+    cards[idx].verdict = verdict;
+    if (verdict === 'approved' && cards.every(function (c) { return c.verdict === 'approved'; })) {
+      showToast(t('ui.toastApprovedAll'));
+    }
+    renderBoard();
+  }
+
+  function rerunRejected() {
+    if (busy) return;
+    const targets = [];
+    cards.forEach(function (c, i) { if (c.verdict === 'rejected') targets.push(i); });
+    if (!targets.length) {
+      showToast(t('ui.toastNoRejected'));
+      return;
+    }
+    busy = true;
+    targets.forEach(function (i) { cards[i].rerunning = true; });
+    renderBoard();
+    setTimeout(function () {
+      let maxRound = 1;
+      targets.forEach(function (i) {
+        cards[i].verdict = 'pending';
+        cards[i].round += 1;
+        cards[i].rerunning = false;
+        if (cards[i].round > maxRound) maxRound = cards[i].round;
+      });
+      busy = false;
+      renderBoard();
+      showToast(t('ui.toastRerunDone')(maxRound));
+    }, 1700);
+  }
+
+  const STEP_CODES_ZH = [
+    {
+      label: 'MCP · create_acceptance_review  (或 POST /api/reviews)',
+      code: '{\n  "name": "通知开关与计数器改版验收",\n  "url": "http://127.0.0.1:4310/demo",\n  "evidence": "both",\n  "requirements": [\n    { "id": "notify-toggle", "title": "消息通知开关",\n      "prompt": "点击页面上的“通知开关”按钮一次", "acceptance": "通知区域显示“已开启”",\n      "referenceImage": "./designs/notify-on.png" },\n    { "id": "counter-inc", "title": "计数器增加",\n      "prompt": "点击“增加”按钮两次", "acceptance": "计数器显示为 2",\n      "beforeImage": "./bugs/counter-bug.png" }\n  ]\n}\n# → 立即返回 202 / { reviewId, reviewUrl, status }，后台开始串行采集'
+    },
+    {
+      label: 'Midscene + Playwright · 串行采集队列 (src/review-runner.ts)',
+      code: '// 所有录制共用持久化 profile: data/browser-profile（队列串行避免锁冲突）\nawait page.goto(item.url || review.url);   // 本条需求新开页面\nawait agent.act(item.prompt);              // 自然语言执行点击/输入/滚动\n// 仅当 act 未报错时执行参考断言：\nconst res = await agent.assert(item.acceptance); // autoCheck（仅供参考）\n// 产出 notify-toggle-r1.png 和 notify-toggle-r1.webm，manifest.json 落盘'
+    },
+    {
+      label: 'HTTP · PATCH /api/reviews/:id/requirements/:reqId   &   MCP · wait_for_acceptance_review',
+      code: '# 你在看板点击「驳回」并留言，对应接口：\nPATCH /api/reviews/<reviewId>/requirements/counter-inc\n{ "verdict": "rejected", "comment": "连点动画期间多加了，需要加锁", "author": "me" }\n\n# AI Agent 在 MCP 侧阻塞等待人工全部审完（所有项非 pending 且不在采集中）：\nwait_for_acceptance_review({ "reviewId": "<reviewId>", "timeoutMs": 300000 })\n# → 返回 status: "changes_requested" 以及每条 verdict / comments / 证据 URL'
+    },
+    {
+      label: 'MCP · rerun_acceptance_review   (或 POST /api/reviews/:id/rerun)',
+      code: '# Agent 按评论改完代码后，只重跑被驳回的项（省略 ids 即重跑全部 rejected）：\nrerun_acceptance_review({ "reviewId": "<reviewId>" })\n\n# 也可以只重跑指定条目：\n# rerun_acceptance_review({ "reviewId": "<reviewId>", "ids": ["counter-inc"] })\n\n# 对应 HTTP：POST /api/reviews/<reviewId>/rerun  Body: {}\n# 效果：目标项 round 1 → 2，文件名 -r2.png / -r2.webm，verdict 重置为 pending；\n#       上一轮证据与 autoCheck 推入该项 history[]，评论原样保留。'
+    }
+  ];
+
+  const STEP_CODES_EN = [
+    {
+      label: 'MCP · create_acceptance_review  (or POST /api/reviews)',
+      code: '{\n  "name": "Notification & Counter Release Acceptance",\n  "url": "http://127.0.0.1:4310/demo",\n  "evidence": "both",\n  "requirements": [\n    { "id": "notify-toggle", "title": "Notification switch",\n      "prompt": "Click the notification toggle button once", "acceptance": "Shows enabled",\n      "referenceImage": "./designs/notify-on.png" },\n    { "id": "counter-inc", "title": "Counter increment",\n      "prompt": "Click the plus button twice", "acceptance": "Counter displays 2",\n      "beforeImage": "./bugs/counter-bug.png" }\n  ]\n}\n# → Returns 202 / { reviewId, reviewUrl, status } immediately; capture runs in background'
+    },
+    {
+      label: 'Midscene + Playwright · sequential queue (src/review-runner.ts)',
+      code: '// All captures share persistent profile: data/browser-profile (queued to avoid locks)\nawait page.goto(item.url || review.url);   // fresh page per requirement\nawait agent.act(item.prompt);              // natural-language click / input / scroll\n// assert() runs only when act() succeeded:\nconst res = await agent.assert(item.acceptance); // advisory autoCheck\n// Produces notify-toggle-r1.png + notify-toggle-r1.webm and saves manifest.json'
+    },
+    {
+      label: 'HTTP · PATCH /api/reviews/:id/requirements/:reqId   &   MCP · wait_for_acceptance_review',
+      code: '# Your click on Reject in the board maps to:\nPATCH /api/reviews/<reviewId>/requirements/counter-inc\n{ "verdict": "rejected", "comment": "Rapid clicks overshoot; add a lock", "author": "me" }\n\n# AI agent blocks on MCP until every item is non-pending and not capturing:\nwait_for_acceptance_review({ "reviewId": "<reviewId>", "timeoutMs": 300000 })\n# → returns status: "changes_requested" with per-item verdict / comments / URLs'
+    },
+    {
+      label: 'MCP · rerun_acceptance_review   (or POST /api/reviews/:id/rerun)',
+      code: '# After fixing the code from comments, rerun rejected items only (omit ids for all rejected):\nrerun_acceptance_review({ "reviewId": "<reviewId>" })\n\n# Or rerun specific items:\n# rerun_acceptance_review({ "reviewId": "<reviewId>", "ids": ["counter-inc"] })\n\n# HTTP equivalent: POST /api/reviews/<reviewId>/rerun  Body: {}\n# Result: target round 1 → 2, filenames -r2.png / -r2.webm, verdict → pending;\n#         prior evidence & autoCheck pushed into item.history[], comments kept.'
+    }
+  ];
+
+  function renderStep() {
+    $$('#stepsRow .step-box').forEach(function (el, i) {
+      el.classList.toggle('active', i === activeStep);
+    });
+    const s = (lang === 'zh' ? STEP_CODES_ZH : STEP_CODES_EN)[activeStep];
+    $('#stepCodeLabel').textContent = s.label;
+    $('#stepCodeBody').textContent = s.code;
+  }
+
+  const QS_DATA = {
+    zh: {
+      openai: {
+        web: {
+          title: '在网页里配好模型，点「填入示例」一键跑通',
+          bullets: [
+            '默认 provider 是 openai-compatible：支持千问 Qwen-VL、豆包 Doubao、GPT-4o 等任意 OpenAI 兼容视觉接口',
+            'Model Family 必填，用于告诉 Midscene 坐标解析分支（如 qwen3-vl、qwen2.5-vl、doubao-seed、gpt-5 等）',
+            '「发起评审」页点「填入示例」会自动填好指向内置演示页 /demo 的 3 条需求',
+            '需要登录的后台先跑 npm run login -- <url>，登录后关闭窗口即可保存 Cookie'
+          ],
+          label: 'bash · terminal',
+          code: '# 1. 克隆并安装\ngit clone https://github.com/CarlOpenLab/TraceGate.git\ncd TraceGate\nnpm install\nnpx playwright install chromium\n\n# 2. 启动本地服务（默认 http://127.0.0.1:4310）\nnpm run serve\n\n# 3. 浏览器打开 http://127.0.0.1:4310\n#    「模型配置」选 openai-compatible → 填 Base URL / API Key / Model Name / Model Family → 保存\n#    「发起评审」→ 点「填入示例」→ 点「创建评审并开始采集」'
+        },
+        cli: {
+          title: '命令行发起评审，CLI 自动帮你拉起本地服务',
+          bullets: [
+            'CLI 连不上 127.0.0.1:4310 时会自动在后台启动本地服务（设置了 TRACEGATE_SERVER_URL 除外）',
+            '默认立即返回 reviewUrl（退出码 0），人去网页验收',
+            '加 --wait 会每 2 秒轮询直到所有需求都非 pending 且不在采集中',
+            '若超时或最终 status !== \'approved\'，进程退出码为 1（适合 CI 卡点）'
+          ],
+          label: 'bash · terminal',
+          code: 'export MIDSCENE_MODEL_BASE_URL="https://dashscope.aliyuncs.com/compatible-mode/v1"\nexport MIDSCENE_MODEL_API_KEY="sk-..."\nexport MIDSCENE_MODEL_NAME="qwen3-vl-plus"\nexport MIDSCENE_MODEL_FAMILY="qwen3-vl"\n\n# 立即返回看板链接（后台自动开始采集）\nnpm run cli -- --file examples/review-request.json\n\n# 阻塞等待人工全部验收完（默认超时 30 分钟）\nnpm run cli -- --file examples/review-request.json --wait --timeout 1800000\n\n# 单条快速用法：\n# npm run cli -- --prompt "点击页面上的 Go 按钮" --url "http://127.0.0.1:4310/demo" --assert "按钮状态变为 Done"'
+        },
+        mcp: {
+          title: '挂进 Claude Code / CodeBuddy / Cursor，让 AI 自动闭环',
+          bullets: [
+            'stdio 模式运行 tsx src/mcp.ts（Windows 下若报找不到 npx，把 command 改成 npx.cmd）',
+            '调用工具时 MCP 会通过 ensureLocalServer() 自动检测并拉起本地 HTTP 服务',
+            '模型参数也可以由网页「模型配置」写进 data/config.json（注意：data/config.json 优先于环境变量）',
+            '下面的环境变量方式适用于未在网页保存过 openaiCompatible 字段的场景'
+          ],
+          label: 'mcp.json · JSON',
+          code: '{\n  "mcpServers": {\n    "tracegate": {\n      "command": "npx.cmd",\n      "args": ["tsx", "src/mcp.ts"],\n      "cwd": "D:/dev/TraceGate",\n      "env": {\n        "MIDSCENE_MODEL_BASE_URL": "https://dashscope.aliyuncs.com/compatible-mode/v1",\n        "MIDSCENE_MODEL_API_KEY": "sk-...",\n        "MIDSCENE_MODEL_NAME": "qwen3-vl-plus",\n        "MIDSCENE_MODEL_FAMILY": "qwen3-vl"\n      }\n    }\n  }\n}\n// macOS / Linux: "command": "npx"；cwd 请改成你本机的 TraceGate 绝对路径'
+        }
+      },
+      acp: {
+        web: {
+          title: '借用本地已登录的编程 Agent 当大脑，免买视觉 API',
+          bullets: [
+            '内置预设：codebuddy（codebuddy --acp）、opencode（opencode acp）、claude-code、codex（Zed ACP 适配器）',
+            'TraceGate 在 src/acp.ts 里把 Midscene 的推理请求（含截图）桥接到 ACP 子进程',
+            '配置优先级：单次请求参数（provider/agent） > data/config.json > 环境变量 > 默认值',
+            '配置好后可运行 npm run agent:check -- --agent codebuddy 自检握手与视觉能力'
+          ],
+          label: 'data/config.json · JSON（或在网页「模型配置」里选 acp）',
+          code: '{\n  "provider": "acp",\n  "acp": {\n    "agent": "codebuddy",\n    "timeoutMs": 180000\n  }\n}\n\n# 或用环境变量（当 config.json 未保存 provider / acp.agent 时生效）：\nexport TRACEGATE_PROVIDER="acp"\nexport TRACEGATE_ACP_AGENT="codebuddy"      # codebuddy / opencode / claude-code / codex\nexport TRACEGATE_ACP_TIMEOUT_MS="180000"\n\n# 自检（测试握手、文本回复、图片视觉识别）：\nnpm run agent:check -- --agent codebuddy'
+        },
+        cli: {
+          title: '单次请求覆盖最省心：--provider acp --agent codebuddy',
+          bullets: [
+            'CLI 支持 --provider acp|openai-compatible 和 --agent <预设ID>，优先级最高，不受 config.json 影响',
+            '前提：本机已安装对应 Agent CLI 并完成登录（例如 codebuddy 或 opencode）',
+            '加 --provider acp 后无需任何 MIDSCENE_MODEL_* 环境变量',
+            '也支持完全自定义 ACP 命令：TRACEGATE_ACP_COMMAND / TRACEGATE_ACP_ARGS'
+          ],
+          label: 'bash · terminal',
+          code: '# 单次请求直接用 CodeBuddy ACP 跑（覆盖网页保存的默认 provider）：\nnpm run cli -- --file examples/review-request.json \\\n  --provider acp --agent codebuddy\n\n# 或指定 OpenCode：\nnpm run cli -- --prompt "点击页面上的通知开关一次" \\\n  --url "http://127.0.0.1:4310/demo" \\\n  --assert "通知区域显示已开启" \\\n  --provider acp --agent opencode --evidence both\n\n# 加 --wait 可阻塞等到人工验收结束'
+        },
+        mcp: {
+          title: 'MCP 参数传 provider: "acp" 或在网页切换默认 Provider',
+          bullets: [
+            '注意优先级：若你已在网页「模型配置」保存过 provider，data/config.json 会覆盖 MCP 环境变量里的 TRACEGATE_PROVIDER',
+            '推荐做法 1：直接在网页「模型配置」选择 acp 并保存，一劳永逸',
+            '推荐做法 2：Agent 调 create_acceptance_review 时传 provider: "acp", agent: "codebuddy"（单次生效）',
+            '工具返回超时或 openai-compatible 未配置时，先用 list_agents 查看当前生效配置'
+          ],
+          label: 'mcp.json + 工具调用 · JSON',
+          code: '{\n  "mcpServers": {\n    "tracegate": {\n      "command": "npx.cmd",\n      "args": ["tsx", "src/mcp.ts"],\n      "cwd": "D:/dev/TraceGate",\n      "env": {\n        "TRACEGATE_PROVIDER": "acp",\n        "TRACEGATE_ACP_AGENT": "codebuddy"\n      }\n    }\n  }\n}\n\n// 创建单次评审时也可显式覆盖（优先级最高）：\n// create_acceptance_review({ "provider": "acp", "agent": "codebuddy", "name": "...", "url": "...", "requirements": [...] })'
+        }
+      }
+    },
+    en: {
+      openai: {
+        web: {
+          title: 'Configure in the browser and click “填入示例” (Load Example)',
+          bullets: [
+            'Default provider is openai-compatible: works with Qwen-VL, Doubao, GPT-4o, or any OpenAI-compatible vision endpoint',
+            'Model Family is required — it tells Midscene which grounding parser to use (qwen3-vl, qwen2.5-vl, doubao-seed, gpt-5, etc.)',
+            'On Create Review, “填入示例” fills 3 sample requirements pointing to the built-in /demo page',
+            'For auth-gated apps, run npm run login -- <url> once and close the window to persist cookies'
+          ],
+          label: 'bash · terminal',
+          code: '# 1. Clone & install\ngit clone https://github.com/CarlOpenLab/TraceGate.git\ncd TraceGate\nnpm install\nnpx playwright install chromium\n\n# 2. Start local server (default http://127.0.0.1:4310)\nnpm run serve\n\n# 3. Open http://127.0.0.1:4310\n#    Model Config → openai-compatible → Base URL / API Key / Model Name / Model Family → Save\n#    Create Review → click “填入示例” (Load Example) → “创建评审并开始采集” (Create & Capture)'
+        },
+        cli: {
+          title: 'Run reviews from the terminal — CLI auto-starts the local server',
+          bullets: [
+            'If 127.0.0.1:4310 is unreachable, CLI spawns src/server.ts detached automatically (unless TRACEGATE_SERVER_URL is set)',
+            'By default it prints reviewUrl and exits 0 immediately; capture continues in the background',
+            'Add --wait to poll every 2s until all requirements are non-pending and not capturing',
+            'Exit code is 1 if timed out or final status !== \'approved\' (great for CI gates)'
+          ],
+          label: 'bash · terminal',
+          code: 'export MIDSCENE_MODEL_BASE_URL="https://dashscope.aliyuncs.com/compatible-mode/v1"\nexport MIDSCENE_MODEL_API_KEY="sk-..."\nexport MIDSCENE_MODEL_NAME="qwen3-vl-plus"\nexport MIDSCENE_MODEL_FAMILY="qwen3-vl"\n\n# Return reviewUrl immediately (auto-starts server if needed)\nnpm run cli -- --file examples/review-request.json\n\n# Block until human review finishes (default timeout 30 min)\nnpm run cli -- --file examples/review-request.json --wait --timeout 1800000\n\n# Single quick requirement:\n# npm run cli -- --prompt "Click the Go button" --url "http://127.0.0.1:4310/demo" --assert "Button shows Done"'
+        },
+        mcp: {
+          title: 'Plug into Claude Code, CodeBuddy, or Cursor for an automated loop',
+          bullets: [
+            'Runs tsx src/mcp.ts over stdio (use npx.cmd on Windows if bare npx cannot be spawned)',
+            'MCP auto-starts the local HTTP server via ensureLocalServer() when tools are called',
+            'You can also save model settings in the web UI into data/config.json (note: config.json beats env vars)',
+            'The env-var setup below applies when openaiCompatible is not already saved in data/config.json'
+          ],
+          label: 'mcp.json · JSON',
+          code: '{\n  "mcpServers": {\n    "tracegate": {\n      "command": "npx.cmd",\n      "args": ["tsx", "src/mcp.ts"],\n      "cwd": "D:/dev/TraceGate",\n      "env": {\n        "MIDSCENE_MODEL_BASE_URL": "https://dashscope.aliyuncs.com/compatible-mode/v1",\n        "MIDSCENE_MODEL_API_KEY": "sk-...",\n        "MIDSCENE_MODEL_NAME": "qwen3-vl-plus",\n        "MIDSCENE_MODEL_FAMILY": "qwen3-vl"\n      }\n    }\n  }\n}\n// macOS / Linux: use "command": "npx" and set "cwd" to your absolute TraceGate path.'
+        }
+      },
+      acp: {
+        web: {
+          title: 'Use your already-logged-in coding CLI as the brain — no vision API bill',
+          bullets: [
+            'Built-in presets: codebuddy (codebuddy --acp), opencode (opencode acp), claude-code, codex (Zed ACP adapters)',
+            'src/acp.ts bridges Midscene inference requests (with screenshots) to the ACP child process',
+            'Priority: per-request (provider/agent) > data/config.json > environment variables > defaults',
+            'Verify handshake, text, and vision with npm run agent:check -- --agent codebuddy'
+          ],
+          label: 'data/config.json · JSON (or select acp in Model Config tab)',
+          code: '{\n  "provider": "acp",\n  "acp": {\n    "agent": "codebuddy",\n    "timeoutMs": 180000\n  }\n}\n\n# Environment variables (used only when config.json has no saved provider / acp.agent):\nexport TRACEGATE_PROVIDER="acp"\nexport TRACEGATE_ACP_AGENT="codebuddy"      # codebuddy / opencode / claude-code / codex\nexport TRACEGATE_ACP_TIMEOUT_MS="180000"\n\n# Self-check (handshake, text reply, image vision):\nnpm run agent:check -- --agent codebuddy'
+        },
+        cli: {
+          title: 'Cleanest override: --provider acp --agent codebuddy per command',
+          bullets: [
+            'CLI accepts --provider acp|openai-compatible and --agent <presetId>, which override saved config.json',
+            'Prerequisite: the agent CLI (codebuddy, opencode, etc.) is installed and logged in locally',
+            'With --provider acp, no MIDSCENE_MODEL_* variables are needed',
+            'Custom ACP binary also supported via TRACEGATE_ACP_COMMAND / TRACEGATE_ACP_ARGS'
+          ],
+          label: 'bash · terminal',
+          code: '# Run once with CodeBuddy ACP (overrides saved default provider):\nnpm run cli -- --file examples/review-request.json \\\n  --provider acp --agent codebuddy\n\n# Or OpenCode:\nnpm run cli -- --prompt "Click the notification toggle once" \\\n  --url "http://127.0.0.1:4310/demo" \\\n  --assert "Notification area shows enabled" \\\n  --provider acp --agent opencode --evidence both\n\n# Append --wait to block until human verdicts settle'
+        },
+        mcp: {
+          title: 'Pass provider: "acp" in the tool call, or switch default in Web UI',
+          bullets: [
+            'Watch out for precedence: if you saved a provider via the Web UI, data/config.json overrides TRACEGATE_PROVIDER in mcp.json env',
+            'Option 1 (recommended): select acp in the web Model Config tab and save — persists globally',
+            'Option 2: have your agent pass provider: "acp", agent: "codebuddy" to create_acceptance_review per board',
+            'Use the list_agents MCP tool anytime to inspect which provider is currently effective'
+          ],
+          label: 'mcp.json + tool call · JSON',
+          code: '{\n  "mcpServers": {\n    "tracegate": {\n      "command": "npx.cmd",\n      "args": ["tsx", "src/mcp.ts"],\n      "cwd": "D:/dev/TraceGate",\n      "env": {\n        "TRACEGATE_PROVIDER": "acp",\n        "TRACEGATE_ACP_AGENT": "codebuddy"\n      }\n    }\n  }\n}\n\n// Per-board override (highest priority):\n// create_acceptance_review({ "provider": "acp", "agent": "codebuddy", "name": "...", "url": "...", "requirements": [...] })'
+        }
+      }
+    }
+  };
+
+  function renderQs() {
+    const d = QS_DATA[lang][provider][mode];
+    $$('#providerSeg button').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-provider') === provider);
+    });
+    $$('#modeSeg button').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-mode') === mode);
+    });
+    $('#qsTitle').textContent = d.title;
+    $('#qsBullets').innerHTML = d.bullets.map(function (x) { return '<li>' + escapeHtml(x) + '</li>'; }).join('');
+    $('#codeLabel').textContent = d.label;
+    $('#codeBody').textContent = d.code;
+  }
+
+  function applyLang(next, persist) {
+    lang = next;
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+    document.title = lang === 'zh'
+      ? 'TraceGate — AI 取证 · 人来验收的逐需求看板 | Midscene & MCP'
+      : 'TraceGate — AI executes. Humans approve. | Midscene & MCP Review Board';
+
+    $$('[data-i18n]').forEach(function (el) {
+      const key = el.getAttribute('data-i18n');
+      const val = I18N[lang][key] || I18N.zh[key];
+      if (typeof val === 'string') el.innerHTML = val;
+    });
+
+    $('#langBtn').textContent = t('ui.langBtn');
+    $('#copyBtn').textContent = t('ui.copy');
+    $('#stepCopyBtn').textContent = t('ui.copy');
+    $('#archImg').src = lang === 'zh' ? './assets/architecture.svg' : './assets/architecture.en.svg';
+    const readmeHref = lang === 'zh'
+      ? 'https://github.com/CarlOpenLab/TraceGate/blob/main/README.md'
+      : 'https://github.com/CarlOpenLab/TraceGate/blob/main/README.en.md';
+    $('#readmeLink').href = readmeHref;
+    $('#ctaReadmeLink').href = readmeHref;
+
+    if (persist) {
+      try { localStorage.setItem('tg-lang', lang); } catch (e) {}
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('lang', lang);
+        window.history.replaceState({}, '', url.toString());
+      } catch (e) {}
+    }
+
+    renderBoard();
+    renderStep();
+    renderQs();
+  }
+
+  function openModal(html) {
+    $('#modalContent').innerHTML = html;
+    $('#modalBackdrop').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal() {
+    const v = $('#modalContent video');
+    if (v) { try { v.pause(); } catch (e) {} }
+    $('#modalBackdrop').classList.remove('open');
+    $('#modalContent').innerHTML = '';
+    document.body.style.overflow = '';
+  }
+
+  function copyText(text) {
+    const fallback = function () {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast(t('ui.copied')); }
+      catch (e) { showToast(t('ui.copyFallback')); }
+      document.body.removeChild(ta);
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function () { showToast(t('ui.copied')); }).catch(fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  $('#langBtn').addEventListener('click', function () { applyLang(lang === 'zh' ? 'en' : 'zh', true); });
+  $('#mockRerunBtn').addEventListener('click', rerunRejected);
+  $('#mockResetBtn').addEventListener('click', function () { initCards(); renderBoard(); });
+
+  document.addEventListener('click', function (e) {
+    const actBtn = e.target.closest('[data-act]');
+    if (actBtn) {
+      actOnCard(Number(actBtn.getAttribute('data-idx')), actBtn.getAttribute('data-act') === 'approve' ? 'approved' : 'rejected');
+      return;
+    }
+    const vidBtn = e.target.closest('[data-video]');
+    if (vidBtn) {
+      const src = vidBtn.getAttribute('data-video');
+      openModal('<video src="' + src + '" controls autoplay playsinline></video>');
+      return;
+    }
+    const zoomEl = e.target.closest('[data-zoom]');
+    if (zoomEl) {
+      openModal('<img src="' + zoomEl.getAttribute('data-zoom') + '" style="width:100%;border-radius:10px" alt="preview" />');
+      return;
+    }
+    const lb = e.target.closest('[data-lightbox]');
+    if (lb) {
+      openModal('<img src="' + lb.getAttribute('data-lightbox') + '" style="width:100%;border-radius:10px" alt="preview" />');
+    }
+  });
+
+  document.addEventListener('input', function (e) {
+    const idxAttr = e.target.getAttribute && e.target.getAttribute('data-input');
+    if (idxAttr !== null && idxAttr !== undefined && cards[Number(idxAttr)]) {
+      cards[Number(idxAttr)].draft = e.target.value;
+    }
+  });
+
+  $$('.pg-tab').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const key = btn.getAttribute('data-pg');
+      $$('.pg-tab').forEach(function (b) { b.classList.toggle('active', b === btn); });
+      $$('.pg-panel').forEach(function (p) { p.classList.toggle('active', p.id === 'pg-' + key); });
+    });
+  });
+
+  $$('#stepsRow .step-box').forEach(function (el, i) {
+    el.addEventListener('click', function () { activeStep = i; renderStep(); });
+  });
+
+  $$('#providerSeg button').forEach(function (b) {
+    b.addEventListener('click', function () { provider = b.getAttribute('data-provider'); renderQs(); });
+  });
+  $$('#modeSeg button').forEach(function (b) {
+    b.addEventListener('click', function () { mode = b.getAttribute('data-mode'); renderQs(); });
+  });
+
+  $('#copyBtn').addEventListener('click', function () { copyText($('#codeBody').textContent); });
+  $('#stepCopyBtn').addEventListener('click', function () { copyText($('#stepCodeBody').textContent); });
+  $('#archWrap').addEventListener('click', function () {
+    openModal('<img src="' + $('#archImg').getAttribute('src') + '" style="width:100%;background:#fff" alt="architecture" />');
+  });
+
+  $('#modalClose').addEventListener('click', closeModal);
+  $('#modalBackdrop').addEventListener('click', function (e) { if (e.target === $('#modalBackdrop')) closeModal(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+
+  let initialLang = null;
+  try {
+    const qp = new URL(window.location.href).searchParams.get('lang');
+    if (qp === 'zh' || qp === 'en') initialLang = qp;
+  } catch (e) {}
+  if (!initialLang) {
+    try {
+      const saved = localStorage.getItem('tg-lang');
+      if (saved === 'zh' || saved === 'en') initialLang = saved;
+    } catch (e) {}
+  }
+  if (!initialLang) {
+    initialLang = (navigator.language || '').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en';
+  }
+
+  initCards();
+  applyLang(initialLang, false);
+})();
+</script>
+</body>
+</html>
